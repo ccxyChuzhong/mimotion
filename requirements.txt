@@ -1,0 +1,9 @@
+Flask==2.3.3
+Flask-CORS==4.0.0
+Flask-SQLAlchemy==3.0.5
+Werkzeug==2.3.7
+requests==2.31.0
+pytz==2023.3
+pycryptodome==3.19.0
+schedule==1.2.0
+APScheduler==3.10.4

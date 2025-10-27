@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小米运动步数管理系统 v2.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 16px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 16px;
+            padding: 16px;
+            background: #f0f9ff;
+            border-radius: 12px;
+            border: 1px solid #bae6fd;
+        }
+
+        .user-avatar {
+            width: 48px;
+            height: 48px;
+            background: #3b82f6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .user-details h3 {
+            color: #0369a1;
+            margin-bottom: 4px;
+        }
+
+        .user-details p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-icon {
+            width: 24px;
+            height: 24px;
+            background: #3b82f6;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #3b82f6;
+            background: #f0f9ff;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #3b82f6;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.2s;
+            background: #f9fafb;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #f9fafb;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .step-slider-container {
+            margin-bottom: 24px;
+        }
+
+        .step-display {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .step-value {
+            font-size: 48px;
+            font-weight: 700;
+            color: #3b82f6;
+            margin-bottom: 8px;
+        }
+
+        .step-label {
+            font-size: 16px;
+            color: #64748b;
+        }
+
+        .step-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #e5e7eb;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            margin-bottom: 16px;
+        }
+
+        .step-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .step-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .step-range {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .table tr:hover {
+            background: #f8fafc;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-running {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 24px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            border-bottom-color: #3b82f6;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 16px;
+            }
+
+            .header {
+                padding: 24px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .step-value {
+                font-size: 36px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 登录界面 -->
+        <div id="loginPage" class="card">
+            <div class="header">
+                <h1>
+                    <div class="header-icon">🏃</div>
+                    小米运动步数管理系统 v2.0
+                </h1>
+                <p>智能步数管理，支持多账号批量操作和定时任务</p>
+            </div>
+            
+            <div style="max-width: 400px; margin: 0 auto;">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('login')">登录</div>
+                    <div class="tab" onclick="switchTab('register')">注册</div>
+                </div>
+                
+                <div id="loginTab" class="tab-content active">
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-input" id="loginUsername" placeholder="请输入用户名" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">密码</label>
+                            <input type="password" class="form-input" id="loginPassword" placeholder="请输入密码" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">
+                            登录
+                        </button>
+                    </form>
+                </div>
+                
+                <div id="registerTab" class="tab-content">
+                    <form id="registerForm">
+                        <div class="form-group">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-input" id="registerUsername" placeholder="请输入用户名" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">邮箱</label>
+                            <input type="email" class="form-input" id="registerEmail" placeholder="请输入邮箱">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">密码</label>
+                            <input type="password" class="form-input" id="registerPassword" placeholder="请输入密码" required>
+                        </div>
+                        <button type="submit" class="btn btn-success" style="width: 100%;">
+                            注册
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主界面 -->
+        <div id="mainPage" class="hidden">
+            <div class="header">
+                <h1>
+                    <div class="header-icon">🏃</div>
+                    小米运动步数管理系统 v2.0
+                </h1>
+                <p>智能步数管理，支持多账号批量操作和定时任务</p>
+                
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-details">
+                        <h3 id="userName">用户名</h3>
+                        <p id="userEmail">user@example.com</p>
+                    </div>
+                    <button class="logout-btn" onclick="logout()">退出登录</button>
+                </div>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="stats-grid" id="statsGrid">
+                <!-- 统计卡片将通过JavaScript动态生成 -->
+            </div>
+
+            <!-- 主要内容 -->
+            <div class="main-content">
+                <!-- 左侧面板 -->
+                <div class="left-panel">
+                    <!-- 步数设置 -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">📈</div>
+                            步数设置
+                        </div>
+                        <div class="step-slider-container">
+                            <div class="step-display">
+                                <div class="step-value" id="stepValue">20000</div>
+                                <div class="step-label">步数</div>
+                            </div>
+                            <input type="range" class="step-slider" id="stepSlider" min="1" max="99880" value="20000" oninput="updateStepValue(this.value)">
+                            <div class="step-range">
+                                <span>1 步</span>
+                                <span>99880 步</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="executeSteps()" style="width: 100%;">
+                            🚀 立即执行
+                        </button>
+                    </div>
+
+                    <!-- 账号管理 -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">👥</div>
+                            账号管理
+                            <button class="btn btn-success" onclick="showAddAccountModal()" style="margin-left: auto;">
+                                ➕ 添加账号
+                            </button>
+                        </div>
+                        <div id="accountsList">
+                            <!-- 账号列表将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧面板 -->
+                <div class="right-panel">
+                    <!-- 定时任务 -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">⏰</div>
+                            定时任务
+                            <button class="btn btn-success" onclick="showAddTaskModal()" style="margin-left: auto;">
+                                ➕ 添加任务
+                            </button>
+                        </div>
+                        <div id="tasksList">
+                            <!-- 任务列表将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+
+                    <!-- 执行日志 -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">📊</div>
+                            执行日志
+                        </div>
+                        <div id="logsList">
+                            <!-- 日志列表将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加账号模态框 -->
+    <div id="addAccountModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">添加小米运动账号</h3>
+                <span class="close" onclick="closeModal('addAccountModal')">&times;</span>
+            </div>
+            <form id="addAccountForm">
+                <div class="form-group">
+                    <label class="form-label">用户名/手机号/邮箱</label>
+                    <input type="text" class="form-input" id="accountUsername" placeholder="请输入小米运动账号" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">密码</label>
+                    <input type="password" class="form-input" id="accountPassword" placeholder="请输入密码" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">昵称（可选）</label>
+                    <input type="text" class="form-input" id="accountNickname" placeholder="请输入昵称">
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button type="submit" class="btn btn-primary">添加账号</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('addAccountModal')">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 添加任务模态框 -->
+    <div id="addTaskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">添加定时任务</h3>
+                <span class="close" onclick="closeModal('addTaskModal')">&times;</span>
+            </div>
+            <form id="addTaskForm">
+                <div class="form-group">
+                    <label class="form-label">任务名称</label>
+                    <input type="text" class="form-input" id="taskName" placeholder="请输入任务名称" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">任务描述</label>
+                    <input type="text" class="form-input" id="taskDescription" placeholder="请输入任务描述">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">执行时间</label>
+                    <select class="form-select" id="taskCron" required>
+                        <option value="0 9 * * *">每天 09:00</option>
+                        <option value="0 12 * * *">每天 12:00</option>
+                        <option value="0 18 * * *">每天 18:00</option>
+                        <option value="0 21 * * *">每天 21:00</option>
+                        <option value="0 */2 * * *">每2小时</option>
+                        <option value="0 */6 * * *">每6小时</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">步数</label>
+                    <input type="number" class="form-input" id="taskSteps" min="1" max="99880" value="20000" required>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button type="submit" class="btn btn-primary">添加任务</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('addTaskModal')">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentUser = null;
+        let accounts = [];
+        let tasks = [];
+        let logs = [];
+        let stats = {};
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+            initEventListeners();
+        });
+
+        // 检查登录状态
+        function checkLoginStatus() {
+            const savedUser = localStorage.getItem('mimotion_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showMainPage();
+                loadUserData();
+            } else {
+                showLoginPage();
+            }
+        }
+
+        // 初始化事件监听器
+        function initEventListeners() {
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            document.getElementById('registerForm').addEventListener('submit', handleRegister);
+            document.getElementById('addAccountForm').addEventListener('submit', handleAddAccount);
+            document.getElementById('addTaskForm').addEventListener('submit', handleAddTask);
+        }
+
+        // 切换标签页
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+
+        // 显示登录页面
+        function showLoginPage() {
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('mainPage').classList.add('hidden');
+        }
+
+        // 显示主页面
+        function showMainPage() {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('mainPage').classList.remove('hidden');
+        }
+
+        // 处理登录
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            
+            if (!username || !password) {
+                showAlert('请输入用户名和密码', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentUser = data.user;
+                    localStorage.setItem('mimotion_user', JSON.stringify(currentUser));
+                    showMainPage();
+                    loadUserData();
+                    showAlert('登录成功', 'success');
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('登录异常: ' + error.message, 'error');
+            }
+        }
+
+        // 处理注册
+        async function handleRegister(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('registerUsername').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value.trim();
+            
+            if (!username || !password) {
+                showAlert('请输入用户名和密码', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('注册成功，请登录', 'success');
+                    switchTab('login');
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('注册异常: ' + error.message, 'error');
+            }
+        }
+
+        // 加载用户数据
+        async function loadUserData() {
+            if (!currentUser) return;
+
+            // 更新用户信息显示
+            document.getElementById('userName').textContent = currentUser.username;
+            document.getElementById('userEmail').textContent = currentUser.email || '未设置邮箱';
+            document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+
+            // 加载各种数据
+            await Promise.all([
+                loadStats(),
+                loadAccounts(),
+                loadTasks(),
+                loadLogs()
+            ]);
+        }
+
+        // 加载统计信息
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats', {
+                    headers: { 'X-User-ID': currentUser.id }
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    stats = data.stats;
+                    renderStats();
+                }
+            } catch (error) {
+                console.error('加载统计信息失败:', error);
+            }
+        }
+
+        // 渲染统计信息
+        function renderStats() {
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${stats.total_accounts || 0}</div>
+                    <div class="stat-label">总账号数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.active_accounts || 0}</div>
+                    <div class="stat-label">活跃账号</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.total_tasks || 0}</div>
+                    <div class="stat-label">定时任务</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.success_logs || 0}</div>
+                    <div class="stat-label">成功执行</div>
+                </div>
+            `;
+        }
+
+        // 加载账号列表
+        async function loadAccounts() {
+            try {
+                const response = await fetch('/api/accounts', {
+                    headers: { 'X-User-ID': currentUser.id }
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    accounts = data.accounts;
+                    renderAccounts();
+                }
+            } catch (error) {
+                console.error('加载账号列表失败:', error);
+            }
+        }
+
+        // 渲染账号列表
+        function renderAccounts() {
+            const accountsList = document.getElementById('accountsList');
+            
+            if (accounts.length === 0) {
+                accountsList.innerHTML = '<div class="empty-state">暂无账号，请添加小米运动账号</div>';
+                return;
+            }
+
+            accountsList.innerHTML = `
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>昵称</th>
+                            <th>账号</th>
+                            <th>状态</th>
+                            <th>最后同步</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${accounts.map(account => `
+                            <tr>
+                                <td>${account.nickname || account.username}</td>
+                                <td>${maskUsername(account.username)}</td>
+                                <td>
+                                    <span class="status-badge ${account.is_active ? 'status-success' : 'status-failed'}">
+                                        ${account.is_active ? '活跃' : '禁用'}
+                                    </span>
+                                </td>
+                                <td>${account.last_sync ? new Date(account.last_sync).toLocaleString() : '从未同步'}</td>
+                                <td>
+                                    <button class="btn btn-danger" onclick="deleteAccount(${account.id})">删除</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // 加载任务列表
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/tasks', {
+                    headers: { 'X-User-ID': currentUser.id }
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    tasks = data.tasks;
+                    renderTasks();
+                }
+            } catch (error) {
+                console.error('加载任务列表失败:', error);
+            }
+        }
+
+        // 渲染任务列表
+        function renderTasks() {
+            const tasksList = document.getElementById('tasksList');
+            
+            if (tasks.length === 0) {
+                tasksList.innerHTML = '<div class="empty-state">暂无定时任务，请添加定时任务</div>';
+                return;
+            }
+
+            tasksList.innerHTML = `
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>任务名称</th>
+                            <th>执行时间</th>
+                            <th>步数</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tasks.map(task => `
+                            <tr>
+                                <td>${task.name}</td>
+                                <td>${formatCronExpression(task.cron_expression)}</td>
+                                <td>${task.steps}</td>
+                                <td>
+                                    <span class="status-badge ${task.is_active ? 'status-success' : 'status-failed'}">
+                                        ${task.is_active ? '启用' : '禁用'}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-danger" onclick="deleteTask(${task.id})">删除</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // 加载日志列表
+        async function loadLogs() {
+            try {
+                const response = await fetch('/api/logs?per_page=10', {
+                    headers: { 'X-User-ID': currentUser.id }
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    logs = data.logs;
+                    renderLogs();
+                }
+            } catch (error) {
+                console.error('加载日志列表失败:', error);
+            }
+        }
+
+        // 渲染日志列表
+        function renderLogs() {
+            const logsList = document.getElementById('logsList');
+            
+            if (logs.length === 0) {
+                logsList.innerHTML = '<div class="empty-state">暂无执行日志</div>';
+                return;
+            }
+
+            logsList.innerHTML = `
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>类型</th>
+                            <th>步数</th>
+                            <th>状态</th>
+                            <th>消息</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${logs.map(log => `
+                            <tr>
+                                <td>${new Date(log.created_at).toLocaleString()}</td>
+                                <td>${log.execution_type === 'manual' ? '手动' : '定时'}</td>
+                                <td>${log.steps || '-'}</td>
+                                <td>
+                                    <span class="status-badge status-${log.status}">
+                                        ${log.status === 'success' ? '成功' : log.status === 'failed' ? '失败' : '运行中'}
+                                    </span>
+                                </td>
+                                <td>${log.message}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // 更新步数显示
+        function updateStepValue(value) {
+            document.getElementById('stepValue').textContent = parseInt(value).toLocaleString();
+        }
+
+        // 执行刷步数
+        async function executeSteps() {
+            const steps = parseInt(document.getElementById('stepSlider').value);
+            
+            try {
+                const response = await fetch('/api/steps/execute', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({ steps })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    loadUserData(); // 重新加载数据
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('执行异常: ' + error.message, 'error');
+            }
+        }
+
+        // 显示添加账号模态框
+        function showAddAccountModal() {
+            document.getElementById('addAccountModal').style.display = 'block';
+        }
+
+        // 处理添加账号
+        async function handleAddAccount(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('accountUsername').value.trim();
+            const password = document.getElementById('accountPassword').value.trim();
+            const nickname = document.getElementById('accountNickname').value.trim();
+            
+            if (!username || !password) {
+                showAlert('请输入账号和密码', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/accounts', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({ username, password, nickname })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('账号添加成功', 'success');
+                    closeModal('addAccountModal');
+                    loadAccounts();
+                    loadStats();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('添加账号异常: ' + error.message, 'error');
+            }
+        }
+
+        // 显示添加任务模态框
+        function showAddTaskModal() {
+            document.getElementById('addTaskModal').style.display = 'block';
+        }
+
+        // 处理添加任务
+        async function handleAddTask(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('taskName').value.trim();
+            const description = document.getElementById('taskDescription').value.trim();
+            const cronExpression = document.getElementById('taskCron').value;
+            const steps = parseInt(document.getElementById('taskSteps').value);
+            
+            if (!name || !cronExpression) {
+                showAlert('请输入任务名称和执行时间', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({ name, description, cron_expression: cronExpression, steps })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('任务添加成功', 'success');
+                    closeModal('addTaskModal');
+                    loadTasks();
+                    loadStats();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('添加任务异常: ' + error.message, 'error');
+            }
+        }
+
+        // 删除账号
+        async function deleteAccount(accountId) {
+            if (!confirm('确定要删除这个账号吗？')) return;
+
+            try {
+                const response = await fetch(`/api/accounts/${accountId}`, {
+                    method: 'DELETE',
+                    headers: { 'X-User-ID': currentUser.id }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('账号删除成功', 'success');
+                    loadAccounts();
+                    loadStats();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('删除账号异常: ' + error.message, 'error');
+            }
+        }
+
+        // 删除任务
+        async function deleteTask(taskId) {
+            if (!confirm('确定要删除这个任务吗？')) return;
+
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, {
+                    method: 'DELETE',
+                    headers: { 'X-User-ID': currentUser.id }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('任务删除成功', 'success');
+                    loadTasks();
+                    loadStats();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('删除任务异常: ' + error.message, 'error');
+            }
+        }
+
+        // 关闭模态框
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('mimotion_user');
+            currentUser = null;
+            showLoginPage();
+        }
+
+        // 显示提示信息
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            document.body.insertBefore(alertDiv, document.body.firstChild);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+
+        // 工具函数
+        function maskUsername(username) {
+            if (!username) return '';
+            if (username.includes('@')) {
+                const parts = username.split('@');
+                const name = parts[0];
+                if (name.length <= 3) {
+                    return name[0] + '***@' + parts[1];
+                }
+                return name.substring(0, 2) + '***' + name.substring(name.length - 1) + '@' + parts[1];
+            } else if (username.length > 7) {
+                return username.substring(0, 3) + '****' + username.substring(username.length - 4);
+            } else {
+                const len = Math.max(Math.floor(username.length / 3), 1);
+                return username.substring(0, len) + '***' + username.substring(username.length - len);
+            }
+        }
+
+        function formatCronExpression(cron) {
+            const expressions = {
+                '0 9 * * *': '每天 09:00',
+                '0 12 * * *': '每天 12:00',
+                '0 18 * * *': '每天 18:00',
+                '0 21 * * *': '每天 21:00',
+                '0 */2 * * *': '每2小时',
+                '0 */6 * * *': '每6小时'
+            };
+            return expressions[cron] || cron;
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>
