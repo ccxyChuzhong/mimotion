@@ -5,19 +5,32 @@
 import schedule
 import time
 import threading
-from datetime import datetime, timedelta
-from models import db, ScheduledTask, ExecutionLog, MiAccount, User
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+from models import db, ScheduledTask, ExecutionLog, MiAccount, User, now_utc
 from main import MiMotionRunner
 import traceback
 import json
+import random
+
+# 时区
+UTC = timezone.utc
+BEIJING_TZ = ZoneInfo("Asia/Shanghai")
+
+
+def now_beijing():
+    """返回北京时间"""
+    return datetime.now(BEIJING_TZ)
+
 
 class TaskScheduler:
     """任务调度器"""
-    
+
     def __init__(self, app):
         self.app = app
         self.running = False
         self.scheduler_thread = None
+        self.loaded_task_ids = set()  # 记录已加载的任务ID
         
     def start(self):
         """启动调度器"""
@@ -25,63 +38,179 @@ class TaskScheduler:
             self.running = True
             self.scheduler_thread = threading.Thread(target=self._run_scheduler, daemon=True)
             self.scheduler_thread.start()
-            print("✅ 定时任务调度器已启动")
-    
+            # 立即加载一次任务
+            with self.app.app_context():
+                self._load_and_schedule_tasks()
+            print("定时任务调度器已启动")
+
     def stop(self):
         """停止调度器"""
         self.running = False
         if self.scheduler_thread:
             self.scheduler_thread.join()
-        print("🛑 定时任务调度器已停止")
+        print("定时任务调度器已停止")
     
     def _run_scheduler(self):
         """运行调度器主循环"""
+        loop_count = 0
         while self.running:
             try:
                 with self.app.app_context():
+                    loop_count += 1
+                    # 加载并调度任务（仅在有变化时）
                     self._load_and_schedule_tasks()
+                    # 检查是否有任务到期执行
                     schedule.run_pending()
-                time.sleep(60)  # 每分钟检查一次
+
+                    # 每60秒打印一次状态（每6个循环）
+                    if loop_count % 6 == 0:
+                        pending_jobs = schedule.jobs
+                        print(f"\n调度器状态 - {datetime.now(BEIJING_TZ).strftime('%H:%M:%S')}:")
+                        if pending_jobs:
+                            print(f"  已调度任务数: {len(pending_jobs)}")
+                            for i, job in enumerate(pending_jobs, 1):
+                                next_run = job.next_run
+                                if next_run:
+                                    print(f"  任务{i}: 下次执行 {next_run.strftime('%H:%M:%S')}")
+                        else:
+                            print("  没有已调度的任务")
+                # 每10秒检查一次，提高精度
+                time.sleep(10)
             except Exception as e:
-                print(f"❌ 调度器运行异常: {e}")
+                print(f"调度器运行异常: {e}")
                 time.sleep(60)
-    
+
     def _load_and_schedule_tasks(self):
         """加载并调度任务"""
-        # 清除所有现有任务
-        schedule.clear()
-        
         # 获取所有活跃的定时任务
         tasks = ScheduledTask.query.filter_by(is_active=True).all()
-        
-        for task in tasks:
+
+        # 检查是否有任务发生变化
+        current_task_ids = {task.id for task in tasks}
+
+        if current_task_ids == self.loaded_task_ids:
+            # 任务没有变化，不需要重新调度
+            return
+
+        # 有任务变化，清除并重新调度
+        print(f"\n任务列表发生变化，重新调度...")
+        print(f"之前任务数: {len(self.loaded_task_ids)}")
+        print(f"当前任务数: {len(current_task_ids)}")
+
+        schedule.clear()
+        self.loaded_task_ids.clear()
+
+        if not tasks:
+            print("没有活跃的任务")
+            return
+
+        print(f"开始调度 {len(tasks)} 个任务:")
+        for i, task in enumerate(tasks, 1):
             try:
                 # 解析cron表达式并创建任务
                 self._schedule_task(task)
+                self.loaded_task_ids.add(task.id)
             except Exception as e:
-                print(f"❌ 调度任务失败 {task.name}: {e}")
-    
+                print(f"调度任务失败 {task.name}: {e}")
+
+        print(f"调度完成，共 {len(self.loaded_task_ids)} 个任务已加载\n")
+
     def _schedule_task(self, task):
         """调度单个任务"""
         cron_parts = task.cron_expression.split()
-        if len(cron_parts) != 5:
-            print(f"❌ 无效的cron表达式: {task.cron_expression}")
-            return
-        
-        minute, hour, day, month, weekday = cron_parts
-        
-        # 简化的cron解析（支持常见格式）
-        if minute == '*' and hour == '*':
-            # 每小时执行
-            schedule.every().hour.do(self._execute_task, task.id)
-        elif minute == '0' and hour != '*':
-            # 每天指定小时执行
-            schedule.every().day.at(f"{hour}:00").do(self._execute_task, task.id)
-        elif minute != '*' and hour != '*':
-            # 每天指定时间执行
-            schedule.every().day.at(f"{hour}:{minute.zfill(2)}").do(self._execute_task, task.id)
+
+        # 支持Quartz格式（6字段）和标准格式（5字段）
+        is_quartz_format = False
+        if len(cron_parts) == 6:
+            # Quartz格式：秒 分 时 日 月 星期
+            is_quartz_format = True
+            second, minute, hour, day, month, weekday = cron_parts
+            # 如果是指定秒数（如每秒0秒），则忽略，在分钟级别调度
+        elif len(cron_parts) == 5:
+            # 标准格式：分 时 日 月 星期
+            minute, hour, day, month, weekday = cron_parts
         else:
-            # 默认每小时执行
+            print(f"无效的cron表达式: {task.cron_expression}")
+            print(f"支持的格式：标准格式(5字段) 或 Quartz格式(6字段)")
+            return
+
+        # 处理Quartz格式中的?（表示"不指定"，等价于*）
+        # 将?替换为*，以便统一处理
+        if day == '?':
+            day = '*'
+        if weekday == '?':
+            weekday = '*'
+
+        # 简化的cron解析（支持常见格式）
+        try:
+            # 每30分钟执行
+            if minute == '*/30' and hour == '*' and day == '*' and month == '*' and weekday == '*':
+                schedule.every(30).minutes.do(self._execute_task, task.id)
+                print(f"任务 '{task.name}' 已调度：每30分钟执行")
+
+            # 每1小时执行
+            elif minute == '0' and hour == '*/1' and day == '*' and month == '*' and weekday == '*':
+                schedule.every().hour.do(self._execute_task, task.id)
+                print(f"任务 '{task.name}' 已调度：每1小时执行")
+
+            # 每2小时执行
+            elif minute == '0' and hour == '*/2' and day == '*' and month == '*' and weekday == '*':
+                schedule.every(2).hours.do(self._execute_task, task.id)
+                print(f"任务 '{task.name}' 已调度：每2小时执行")
+
+            # 每6小时执行
+            elif minute == '0' and hour == '*/6' and day == '*' and month == '*' and weekday == '*':
+                schedule.every(6).hours.do(self._execute_task, task.id)
+                print(f"任务 '{task.name}' 已调度：每6小时执行")
+
+            # 每小时执行
+            elif minute == '*' and hour == '*' and day == '*' and month == '*' and weekday == '*':
+                schedule.every().hour.do(self._execute_task, task.id)
+                print(f"任务 '{task.name}' 已调度：每小时执行")
+
+            # 每天指定时间执行（小时:分钟）- 支持标准和Quartz格式
+            # 这个条件要放在所有其他条件之后，确保能匹配到所有"每天固定时间"的表达式
+            elif day == '*' and month == '*' and weekday == '*' and hour != '*' and minute != '*':
+                # 确保是固定时间（如 09:00, 12:30）
+                if minute.isdigit() and hour.isdigit():
+                    time_str = f"{int(hour):02d}:{int(minute):02d}"
+                    schedule.every().day.at(time_str).do(self._execute_task, task.id)
+                    if is_quartz_format:
+                        print(f"任务 '{task.name}' 已调度：每天 {time_str} 执行（Quartz格式）")
+                    else:
+                        print(f"任务 '{task.name}' 已调度：每天 {time_str} 执行")
+                else:
+                    # 如果minute或hour包含特殊字符（如逗号），尝试解析
+                    if ',' in hour or ',' in minute:
+                        # 处理多时间点（暂不支持，默认每小时执行）
+                        schedule.every().hour.do(self._execute_task, task.id)
+                        print(f"任务 '{task.name}' 已调度：每小时执行（多时间点暂不支持）")
+                    else:
+                        # 其他情况，默认每小时执行
+                        schedule.every().hour.do(self._execute_task, task.id)
+                        print(f"任务 '{task.name}' 已调度：每小时执行")
+
+            # 如果无法解析，使用简化的调度策略
+            else:
+                # 默认：如果是分钟级别调度，使用最小间隔
+                if minute != '*' and hour == '*':
+                    # 计算最小分钟间隔
+                    if minute.startswith('*/'):
+                        interval = int(minute[2:])
+                        if interval < 60:
+                            # 转换为小时
+                            schedule.every(interval).minutes.do(self._execute_task, task.id)
+                            print(f"任务 '{task.name}' 已调度：每{interval}分钟执行")
+                        else:
+                            schedule.every().hour.do(self._execute_task, task.id)
+                            print(f"任务 '{task.name}' 已调度：每1小时执行")
+                    else:
+                        schedule.every().hour.do(self._execute_task, task.id)
+                        print(f"任务 '{task.name}' 已调度：每1小时执行")
+
+        except Exception as e:
+            print(f"调度任务 '{task.name}' 时出错: {e}")
+            # 发生错误时，默认每小时执行
             schedule.every().hour.do(self._execute_task, task.id)
     
     def _execute_task(self, task_id):
@@ -91,23 +220,42 @@ class TaskScheduler:
                 task = ScheduledTask.query.get(task_id)
                 if not task or not task.is_active:
                     return
-                
-                print(f"🚀 开始执行定时任务: {task.name}")
-                
-                # 获取用户的所有活跃账号
-                accounts = MiAccount.query.filter_by(
-                    user_id=task.user_id, 
-                    is_active=True
-                ).all()
-                
+
+                # 记录开始执行
+                print(f"\n{'='*50}")
+                print(f"开始执行定时任务: {task.name}")
+                print(f"当前时间: {datetime.now(BEIJING_TZ).strftime('%Y-%m-%d %H:%M:%S')}")
+                print(f"任务ID: {task.id}")
+                print(f"任务状态: {'启用' if task.is_active else '禁用'}")
+
+                # 计算实际要执行的步数
+                actual_steps = self._calculate_actual_steps(task)
+
+                # 获取要执行的账号
+                if task.account_ids:
+                    # 如果任务指定了账号列表，只执行选中的账号
+                    import json
+                    account_ids = json.loads(task.account_ids) if task.account_ids else []
+                    accounts = MiAccount.query.filter(
+                        MiAccount.id.in_(account_ids),
+                        MiAccount.user_id == task.user_id,
+                        MiAccount.is_active == True
+                    ).all()
+                else:
+                    # 如果没有指定账号，执行用户的所有活跃账号
+                    accounts = MiAccount.query.filter_by(
+                        user_id=task.user_id,
+                        is_active=True
+                    ).all()
+
                 if not accounts:
                     self._log_execution(task, None, 'failed', '没有可用的账号')
                     return
-                
+
                 # 执行刷步数
                 success_count = 0
                 total_count = len(accounts)
-                
+
                 for account in accounts:
                     try:
                         # 设置全局变量
@@ -115,29 +263,45 @@ class TaskScheduler:
                         main.user_tokens = {}
                         main.aes_key = b'default_aes_key16'
                         main.encrypt_support = True
-                        
+
                         runner = MiMotionRunner(account.username, account.password)
-                        result_msg, success = runner.login_and_post_step(task.steps, task.steps)
-                        
+                        result_msg, success = runner.login_and_post_step(actual_steps, actual_steps)
+
                         if success:
                             success_count += 1
-                            self._log_execution(task, account, 'success', result_msg, task.steps)
+                            self._log_execution(task, account, 'success', result_msg, actual_steps)
                         else:
                             self._log_execution(task, account, 'failed', result_msg)
-                            
+
                     except Exception as e:
                         self._log_execution(task, account, 'failed', f'执行异常: {str(e)}')
-                
-                # 更新任务最后运行时间
-                task.last_run = datetime.utcnow()
+
+                # 更新任务状态
+                task.last_run = now_utc()
+                task.last_steps = actual_steps  # 记录本次执行的步数
                 task.next_run = self._calculate_next_run(task)
                 db.session.commit()
-                
-                print(f"✅ 定时任务执行完成: {task.name} ({success_count}/{total_count} 成功)")
-                
+
+                print(f"定时任务执行完成: {task.name} ({success_count}/{total_count} 成功) - 步数: {actual_steps}")
+
             except Exception as e:
-                print(f"❌ 执行定时任务异常: {e}")
+                print(f"执行定时任务异常: {e}")
                 traceback.print_exc()
+
+    def _calculate_actual_steps(self, task):
+        """计算实际要执行的步数"""
+        if task.increment_type == 'random':
+            # 随机增长模式
+            if task.last_steps is None:
+                # 第一次执行，使用基础步数
+                return task.steps
+            else:
+                # 后续执行，在最小和最大增长之间随机选择
+                increment = random.randint(task.min_increment or 500, task.max_increment or 1000)
+                return task.last_steps + increment
+        else:
+            # 固定步数模式
+            return task.steps
     
     def _calculate_next_run(self, task):
         """计算下次运行时间"""
@@ -147,14 +311,14 @@ class TaskScheduler:
                 minute, hour, day, month, weekday = cron_parts
                 if minute != '*' and hour != '*':
                     # 计算下次运行时间
-                    now = datetime.now()
+                    now = now_beijing()
                     next_run = now.replace(hour=int(hour), minute=int(minute), second=0, microsecond=0)
                     if next_run <= now:
                         next_run += timedelta(days=1)
-                    return next_run
+                    return next_run.astimezone(UTC)
         except:
             pass
-        return datetime.utcnow() + timedelta(hours=1)
+        return now_utc() + timedelta(hours=1)
     
     def _log_execution(self, task, account, status, message, steps=None):
         """记录执行日志"""
@@ -167,12 +331,12 @@ class TaskScheduler:
                 steps=steps,
                 status=status,
                 message=message,
-                created_at=datetime.utcnow()
+                created_at=now_utc()
             )
             db.session.add(log)
             db.session.commit()
         except Exception as e:
-            print(f"❌ 记录日志失败: {e}")
+            print(f"记录日志失败: {e}")
 
 def create_scheduler(app):
     """创建调度器实例"""

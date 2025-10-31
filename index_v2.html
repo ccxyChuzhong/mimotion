@@ -469,28 +469,105 @@
             to { transform: rotate(360deg); }
         }
 
-        .alert {
-            padding: 16px;
-            border-radius: 8px;
-            margin-bottom: 16px;
+        /* Toast 提示样式（右上角） */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: none;
         }
 
-        .alert-success {
-            background: #d1fae5;
-            border: 1px solid #a7f3d0;
-            color: #065f46;
+        .toast {
+            min-width: 300px;
+            max-width: 500px;
+            padding: 16px 20px;
+            border-radius: 12px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            pointer-events: auto;
+            transform: translateX(400px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
 
-        .alert-error {
-            background: #fee2e2;
-            border: 1px solid #fecaca;
-            color: #991b1b;
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1;
         }
 
-        .alert-info {
-            background: #dbeafe;
-            border: 1px solid #bfdbfe;
-            color: #1e40af;
+        .toast.hide {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+
+        .toast-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-left: 4px solid #047857;
+        }
+
+        .toast-error {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border-left: 4px solid #b91c1c;
+        }
+
+        .toast-info {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            border-left: 4px solid #1d4ed8;
+        }
+
+        .toast-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .toast-message {
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        .toast-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            line-height: 1;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .toast-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 640px) {
+            .toast-container {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+            }
+
+            .toast {
+                min-width: unset;
+                max-width: unset;
+                width: 100%;
+            }
         }
 
         .empty-state {
@@ -692,6 +769,9 @@
         </div>
     </div>
 
+    <!-- Toast 提示容器 -->
+    <div id="toastContainer" class="toast-container"></div>
+
     <!-- 添加账号模态框 -->
     <div id="addAccountModal" class="modal">
         <div class="modal-content">
@@ -720,6 +800,42 @@
         </div>
     </div>
 
+    <!-- 修改账号模态框 -->
+    <div id="editAccountModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">修改小米运动账号</h3>
+                <span class="close" onclick="closeModal('editAccountModal')">&times;</span>
+            </div>
+            <form id="editAccountForm">
+                <input type="hidden" id="editAccountId">
+                <div class="form-group">
+                    <label class="form-label">用户名/手机号/邮箱</label>
+                    <input type="text" class="form-input" id="editAccountUsername" placeholder="请输入小米运动账号" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">密码（留空则不修改）</label>
+                    <input type="password" class="form-input" id="editAccountPassword" placeholder="请输入密码（可选）">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">昵称（可选）</label>
+                    <input type="text" class="form-input" id="editAccountNickname" placeholder="请输入昵称">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">状态</label>
+                    <select class="form-select" id="editAccountIsActive">
+                        <option value="true">活跃</option>
+                        <option value="false">禁用</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button type="submit" class="btn btn-primary">保存修改</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('editAccountModal')">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- 添加任务模态框 -->
     <div id="addTaskModal" class="modal">
         <div class="modal-content">
@@ -738,22 +854,159 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">执行时间</label>
-                    <select class="form-select" id="taskCron" required>
+                    <select class="form-select" id="taskCron" onchange="handleCronChange()" required>
+                        <option value="">请选择执行时间</option>
+                        <option value="*/30 * * * *">每30分钟</option>
+                        <option value="0 */1 * * *">每1小时</option>
+                        <option value="0 */2 * * *">每2小时</option>
+                        <option value="0 */6 * * *">每6小时</option>
                         <option value="0 9 * * *">每天 09:00</option>
+                        <option value="0 11 * * *">每天 11:00</option>
                         <option value="0 12 * * *">每天 12:00</option>
                         <option value="0 18 * * *">每天 18:00</option>
                         <option value="0 21 * * *">每天 21:00</option>
-                        <option value="0 */2 * * *">每2小时</option>
-                        <option value="0 */6 * * *">每6小时</option>
+                        <option value="30 9,18 * * *">每天 09:30 和 18:30</option>
+                        <option value="0 9,14,20 * * *">每天 09:00、14:00、20:00</option>
+                        <option value="custom">自定义表达式...</option>
                     </select>
                 </div>
+                <div class="form-group" id="customCronGroup" style="display: none;">
+                    <label class="form-label">自定义Cron表达式</label>
+                    <input type="text" class="form-input" id="customCron" placeholder="例如: 33 11 * * * (每天11点33分)">
+                    <div style="margin-top: 8px; font-size: 12px; color: #64748b; line-height: 1.6;">
+                        <strong>支持格式：</strong><br/>
+                        <strong>1. 标准格式（5字段）：</strong>分 时 日 月 星期<br/>
+                        <strong>2. Quartz格式（6字段）：</strong>秒 分 时 日 月 星期<br/>
+                        <strong>常用示例：</strong><br/>
+                        • */5 * * * * &nbsp;&nbsp;每5分钟（标准）<br/>
+                        • */30 * * * * &nbsp;&nbsp;每30分钟（标准）<br/>
+                        • 0 33 11 * * ? &nbsp;&nbsp;每天11点33分（Quartz）<br/>
+                        • 0 9,18 * * * ? &nbsp;&nbsp;每天9点和18点（Quartz）<br/>
+                        • 0 30 9 * * 1-5 &nbsp;&nbsp;工作日9点30分（Quartz）
+                    </div>
+                </div>
                 <div class="form-group">
-                    <label class="form-label">步数</label>
+                    <label class="form-label">步数类型</label>
+                    <select class="form-select" id="taskIncrementType" onchange="toggleIncrementFields()">
+                        <option value="fixed">固定步数</option>
+                        <option value="random">随机增长</option>
+                    </select>
+                </div>
+                <div class="form-group" id="fixedStepsGroup">
+                    <label class="form-label">固定步数</label>
                     <input type="number" class="form-input" id="taskSteps" min="1" max="99880" value="20000" required>
+                </div>
+                <div class="form-group" id="randomStepsGroup" style="display: none;">
+                    <label class="form-label">基础步数（第一次执行）</label>
+                    <input type="number" class="form-input" id="taskBaseSteps" min="1" max="99880" value="20000">
+                    <div style="height: 12px;"></div>
+                    <label class="form-label">最小增长步数</label>
+                    <input type="number" class="form-input" id="taskMinIncrement" min="1" max="99880" value="500">
+                    <div style="height: 12px;"></div>
+                    <label class="form-label">最大增长步数</label>
+                    <input type="number" class="form-input" id="taskMaxIncrement" min="1" max="99880" value="1000">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">执行账号（可选，不选则执行所有活跃账号）</label>
+                    <div id="taskAccountsList" style="max-height: 200px; overflow-y: auto; border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px;">
+                        <div style="color: #64748b; font-size: 14px;">请先添加小米运动账号</div>
+                    </div>
                 </div>
                 <div style="display: flex; gap: 12px; margin-top: 24px;">
                     <button type="submit" class="btn btn-primary">添加任务</button>
                     <button type="button" class="btn btn-secondary" onclick="closeModal('addTaskModal')">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 修改任务模态框 -->
+    <div id="editTaskModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h3 class="modal-title">修改定时任务</h3>
+                <span class="close" onclick="closeModal('editTaskModal')">&times;</span>
+            </div>
+            <form id="editTaskForm">
+                <input type="hidden" id="editTaskId">
+                <div class="form-group">
+                    <label class="form-label">任务名称</label>
+                    <input type="text" class="form-input" id="editTaskName" placeholder="请输入任务名称" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">任务描述</label>
+                    <input type="text" class="form-input" id="editTaskDescription" placeholder="请输入任务描述">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">执行时间</label>
+                    <select class="form-select" id="editTaskCron" onchange="handleEditCronChange()" required>
+                        <option value="">请选择执行时间</option>
+                        <option value="*/30 * * * *">每30分钟</option>
+                        <option value="0 */1 * * *">每1小时</option>
+                        <option value="0 */2 * * *">每2小时</option>
+                        <option value="0 */6 * * *">每6小时</option>
+                        <option value="0 9 * * *">每天 09:00</option>
+                        <option value="0 11 * * *">每天 11:00</option>
+                        <option value="0 12 * * *">每天 12:00</option>
+                        <option value="0 18 * * *">每天 18:00</option>
+                        <option value="0 21 * * *">每天 21:00</option>
+                        <option value="30 9,18 * * *">每天 09:30 和 18:30</option>
+                        <option value="0 9,14,20 * * *">每天 09:00、14:00、20:00</option>
+                        <option value="custom">自定义表达式...</option>
+                    </select>
+                </div>
+                <div class="form-group" id="editCustomCronGroup" style="display: none;">
+                    <label class="form-label">自定义Cron表达式</label>
+                    <input type="text" class="form-input" id="editCustomCron" placeholder="例如: 33 11 * * * (每天11点33分)">
+                    <div style="margin-top: 8px; font-size: 12px; color: #64748b; line-height: 1.6;">
+                        <strong>支持格式：</strong><br/>
+                        <strong>1. 标准格式（5字段）：</strong>分 时 日 月 星期<br/>
+                        <strong>2. Quartz格式（6字段）：</strong>秒 分 时 日 月 星期<br/>
+                        <strong>常用示例：</strong><br/>
+                        • */5 * * * * &nbsp;&nbsp;每5分钟（标准）<br/>
+                        • */30 * * * * &nbsp;&nbsp;每30分钟（标准）<br/>
+                        • 0 33 11 * * ? &nbsp;&nbsp;每天11点33分（Quartz）<br/>
+                        • 0 9,18 * * * ? &nbsp;&nbsp;每天9点和18点（Quartz）<br/>
+                        • 0 30 9 * * 1-5 &nbsp;&nbsp;工作日9点30分（Quartz）
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">步数类型</label>
+                    <select class="form-select" id="editTaskIncrementType" onchange="toggleEditIncrementFields()">
+                        <option value="fixed">固定步数</option>
+                        <option value="random">随机增长</option>
+                    </select>
+                </div>
+                <div class="form-group" id="editFixedStepsGroup">
+                    <label class="form-label">固定步数</label>
+                    <input type="number" class="form-input" id="editTaskSteps" min="1" max="99880" value="20000" required>
+                </div>
+                <div class="form-group" id="editRandomStepsGroup" style="display: none;">
+                    <label class="form-label">基础步数（第一次执行）</label>
+                    <input type="number" class="form-input" id="editTaskBaseSteps" min="1" max="99880" value="20000">
+                    <div style="height: 12px;"></div>
+                    <label class="form-label">最小增长步数</label>
+                    <input type="number" class="form-input" id="editTaskMinIncrement" min="1" max="99880" value="500">
+                    <div style="height: 12px;"></div>
+                    <label class="form-label">最大增长步数</label>
+                    <input type="number" class="form-input" id="editTaskMaxIncrement" min="1" max="99880" value="1000">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">执行账号（可选，不选则执行所有活跃账号）</label>
+                    <div id="editTaskAccountsList" style="max-height: 200px; overflow-y: auto; border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px;">
+                        <div style="color: #64748b; font-size: 14px;">请先添加小米运动账号</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">状态</label>
+                    <select class="form-select" id="editTaskIsActive">
+                        <option value="true">启用</option>
+                        <option value="false">禁用</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button type="submit" class="btn btn-primary">保存修改</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('editTaskModal')">取消</button>
                 </div>
             </form>
         </div>
@@ -790,7 +1043,211 @@
             document.getElementById('loginForm').addEventListener('submit', handleLogin);
             document.getElementById('registerForm').addEventListener('submit', handleRegister);
             document.getElementById('addAccountForm').addEventListener('submit', handleAddAccount);
+            document.getElementById('editAccountForm').addEventListener('submit', handleEditAccount);
             document.getElementById('addTaskForm').addEventListener('submit', handleAddTask);
+            document.getElementById('editTaskForm').addEventListener('submit', handleEditTask);
+        }
+
+        // 修改任务
+        function editTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) {
+                showAlert('任务不存在', 'error');
+                return;
+            }
+
+            // 填充表单
+            document.getElementById('editTaskId').value = task.id;
+            document.getElementById('editTaskName').value = task.name;
+            document.getElementById('editTaskDescription').value = task.description || '';
+
+            // 检查是否是自定义cron表达式
+            const cronSelect = document.getElementById('editTaskCron');
+            const presetOptions = Array.from(cronSelect.options).map(opt => opt.value);
+            const isCustomCron = !presetOptions.includes(task.cron_expression) && task.cron_expression !== '';
+
+            if (isCustomCron) {
+                // 自定义表达式
+                cronSelect.value = 'custom';
+                handleEditCronChange();  // 显示自定义输入框
+                document.getElementById('editCustomCron').value = task.cron_expression;
+            } else {
+                // 预设表达式
+                cronSelect.value = task.cron_expression || '';
+                handleEditCronChange();  // 更新显示状态
+            }
+
+            document.getElementById('editTaskIncrementType').value = task.increment_type || 'fixed';
+            document.getElementById('editTaskIsActive').value = task.is_active ? 'true' : 'false';
+
+            // 根据步数类型显示不同字段
+            toggleEditIncrementFields();
+
+            if (task.increment_type === 'random') {
+                document.getElementById('editTaskBaseSteps').value = task.steps;
+                document.getElementById('editTaskMinIncrement').value = task.min_increment || 500;
+                document.getElementById('editTaskMaxIncrement').value = task.max_increment || 1000;
+            } else {
+                document.getElementById('editTaskSteps').value = task.steps;
+            }
+
+            // 加载账号列表
+            loadEditTaskAccounts(task.account_ids || []);
+
+            // 显示模态框
+            document.getElementById('editTaskModal').style.display = 'block';
+        }
+
+        // 加载修改任务的账号列表
+        function loadEditTaskAccounts(selectedAccountIds = []) {
+            const accountsList = document.getElementById('editTaskAccountsList');
+
+            if (accounts.length === 0) {
+                accountsList.innerHTML = '<div style="color: #64748b; font-size: 14px;">请先添加小米运动账号</div>';
+                return;
+            }
+
+            accountsList.innerHTML = `
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 8px;">
+                    <input type="checkbox" id="selectAllEditTaskAccounts" onclick="toggleSelectAllEditTaskAccounts()" style="width: 18px; height: 18px; cursor: pointer;">
+                    <span style="font-weight: 600;">全选/取消全选</span>
+                </label>
+                ${accounts.map(account => {
+                    const nickname = account.nickname || account.username;
+                    const maskedUsername = maskUsername(account.username);
+                    const checked = selectedAccountIds.includes(account.id) ? 'checked' : '';
+                    return `
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0;">
+                            <input type="checkbox" class="edit-task-account-checkbox" value="${account.id}" ${checked} style="width: 18px; height: 18px; cursor: pointer;">
+                            <span style="font-size: 14px;">${nickname} (${maskedUsername})</span>
+                        </label>
+                    `;
+                }).join('')}
+            `;
+
+            // 添加全选复选框事件监听
+            const selectAllCheckbox = document.getElementById('selectAllEditTaskAccounts');
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function() {
+                    const checkboxes = document.querySelectorAll('.edit-task-account-checkbox');
+                    checkboxes.forEach(cb => cb.checked = selectAllCheckbox.checked);
+                });
+            }
+
+            // 添加账号复选框事件监听
+            const accountCheckboxes = document.querySelectorAll('.edit-task-account-checkbox');
+            accountCheckboxes.forEach(cb => {
+                cb.addEventListener('change', updateEditTaskSelectAllState);
+            });
+        }
+
+        // 全选/取消全选修改任务账号
+        function toggleSelectAllEditTaskAccounts() {
+            const selectAll = document.getElementById('selectAllEditTaskAccounts');
+            const checkboxes = document.querySelectorAll('.edit-task-account-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = selectAll.checked;
+            });
+        }
+
+        // 更新修改任务账号全选状态
+        function updateEditTaskSelectAllState() {
+            const selectAll = document.getElementById('selectAllEditTaskAccounts');
+            if (!selectAll) return;
+
+            const checkboxes = document.querySelectorAll('.edit-task-account-checkbox');
+            if (checkboxes.length === 0) {
+                selectAll.checked = false;
+                return;
+            }
+
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            selectAll.checked = allChecked;
+        }
+
+        // 处理修改任务表单
+        async function handleEditTask(e) {
+            e.preventDefault();
+
+            const taskId = document.getElementById('editTaskId').value;
+            const name = document.getElementById('editTaskName').value.trim();
+            const description = document.getElementById('editTaskDescription').value.trim();
+            const cronSelect = document.getElementById('editTaskCron').value;
+            const incrementType = document.getElementById('editTaskIncrementType').value;
+
+            // 获取cron表达式
+            let cronExpression;
+            if (cronSelect === 'custom') {
+                cronExpression = document.getElementById('editCustomCron').value.trim();
+                if (!cronExpression) {
+                    showAlert('请输入自定义Cron表达式', 'error');
+                    return;
+                }
+            } else {
+                cronExpression = cronSelect;
+            }
+
+            // 获取选中的账号ID列表
+            const selectedAccountCheckboxes = document.querySelectorAll('.edit-task-account-checkbox:checked');
+            const selectedAccountIds = Array.from(selectedAccountCheckboxes).map(cb => parseInt(cb.value));
+
+            let steps, minIncrement, maxIncrement;
+
+            if (incrementType === 'random') {
+                steps = parseInt(document.getElementById('editTaskBaseSteps').value);
+                minIncrement = parseInt(document.getElementById('editTaskMinIncrement').value);
+                maxIncrement = parseInt(document.getElementById('editTaskMaxIncrement').value);
+
+                if (minIncrement >= maxIncrement) {
+                    showAlert('最大增长步数必须大于最小增长步数', 'error');
+                    return;
+                }
+            } else {
+                steps = parseInt(document.getElementById('editTaskSteps').value);
+                minIncrement = 500;
+                maxIncrement = 1000;
+            }
+
+            const isActive = document.getElementById('editTaskIsActive').value === 'true';
+
+            if (!name || !cronExpression) {
+                showAlert('请输入任务名称和执行时间', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({
+                        name,
+                        description,
+                        cron_expression: cronExpression,
+                        steps,
+                        increment_type: incrementType,
+                        min_increment: minIncrement,
+                        max_increment: maxIncrement,
+                        account_ids: selectedAccountIds,
+                        is_active: isActive
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('任务修改成功', 'success');
+                    closeModal('editTaskModal');
+                    loadTasks();
+                    loadStats();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('修改任务异常: ' + error.message, 'error');
+            }
         }
 
         // 切换标签页
@@ -883,8 +1340,10 @@
         }
 
         // 加载用户数据
-        async function loadUserData() {
+        async function loadUserData(options = {}) {
             if (!currentUser) return;
+
+            const { preserveAccountSelection = false } = options;
 
             // 更新用户信息显示
             document.getElementById('userName').textContent = currentUser.username;
@@ -894,7 +1353,7 @@
             // 加载各种数据
             await Promise.all([
                 loadStats(),
-                loadAccounts(),
+                loadAccounts(preserveAccountSelection),
                 loadTasks(),
                 loadLogs()
             ]);
@@ -941,7 +1400,11 @@
         }
 
         // 加载账号列表
-        async function loadAccounts() {
+        async function loadAccounts(preserveSelection = false) {
+            const selectedAccountIds = preserveSelection
+                ? Array.from(document.querySelectorAll('.account-checkbox:checked')).map(cb => cb.value)
+                : [];
+
             try {
                 const response = await fetch('/api/accounts', {
                     headers: { 'X-User-ID': currentUser.id }
@@ -950,7 +1413,7 @@
 
                 if (data.success) {
                     accounts = data.accounts;
-                    renderAccounts();
+                    renderAccounts(selectedAccountIds, preserveSelection);
                 }
             } catch (error) {
                 console.error('加载账号列表失败:', error);
@@ -958,8 +1421,11 @@
         }
 
         // 渲染账号列表
-        function renderAccounts() {
+        function renderAccounts(selectedAccountIds = [], preserveSelection = false) {
             const accountsList = document.getElementById('accountsList');
+            const getIsChecked = account => preserveSelection
+                ? selectedAccountIds.includes(String(account.id))
+                : !!account.is_active;
             
             if (accounts.length === 0) {
                 accountsList.innerHTML = '<div class="empty-state">暂无账号，请添加小米运动账号</div>';
@@ -967,9 +1433,16 @@
             }
 
             accountsList.innerHTML = `
+                <div style="margin-bottom: 16px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="selectAllAccounts" onclick="toggleSelectAll()" style="width: 18px; height: 18px; cursor: pointer;">
+                        <span style="font-weight: 600;">全选/取消全选</span>
+                    </label>
+                </div>
                 <table class="table">
                     <thead>
                         <tr>
+                            <th style="width: 40px;">选择</th>
                             <th>昵称</th>
                             <th>账号</th>
                             <th>状态</th>
@@ -978,8 +1451,13 @@
                         </tr>
                     </thead>
                     <tbody>
-                        ${accounts.map(account => `
+                        ${accounts.map(account => {
+                            const isChecked = getIsChecked(account);
+                            return `
                             <tr>
+                                <td>
+                                    <input type="checkbox" class="account-checkbox" value="${account.id}" ${isChecked ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+                                </td>
                                 <td>${account.nickname || account.username}</td>
                                 <td>${maskUsername(account.username)}</td>
                                 <td>
@@ -987,15 +1465,51 @@
                                         ${account.is_active ? '活跃' : '禁用'}
                                     </span>
                                 </td>
-                                <td>${account.last_sync ? new Date(account.last_sync).toLocaleString() : '从未同步'}</td>
+                                <td>${account.last_sync ? formatDateTime(account.last_sync) : '从未同步'}</td>
                                 <td>
+                                    <button class="btn btn-primary" onclick="editAccount(${account.id})" style="margin-right: 8px;">修改</button>
                                     <button class="btn btn-danger" onclick="deleteAccount(${account.id})">删除</button>
                                 </td>
                             </tr>
-                        `).join('')}
+                        `;
+                        }).join('')}
                     </tbody>
                 </table>
             `;
+            const selectAllCheckbox = document.getElementById('selectAllAccounts');
+            if (selectAllCheckbox) {
+                const totalAccounts = accounts.length;
+                const selectedCount = accounts.filter(getIsChecked).length;
+                selectAllCheckbox.checked = totalAccounts > 0 && selectedCount === totalAccounts;
+            }
+
+            accountsList.querySelectorAll('.account-checkbox').forEach(cb => {
+                cb.addEventListener('change', updateSelectAllState);
+            });
+        }
+
+        // 全选/取消全选
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAllAccounts');
+            const checkboxes = document.querySelectorAll('.account-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = selectAll.checked;
+            });
+            updateSelectAllState();
+        }
+
+        function updateSelectAllState() {
+            const selectAll = document.getElementById('selectAllAccounts');
+            if (!selectAll) return;
+
+            const checkboxes = document.querySelectorAll('.account-checkbox');
+            if (checkboxes.length === 0) {
+                selectAll.checked = false;
+                return;
+            }
+
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            selectAll.checked = allChecked;
         }
 
         // 加载任务列表
@@ -1047,6 +1561,7 @@
                                     </span>
                                 </td>
                                 <td>
+                                    <button class="btn btn-primary" onclick="editTask(${task.id})" style="margin-right: 8px;">修改</button>
                                     <button class="btn btn-danger" onclick="deleteTask(${task.id})">删除</button>
                                 </td>
                             </tr>
@@ -1096,7 +1611,7 @@
                     <tbody>
                         ${logs.map(log => `
                             <tr>
-                                <td>${new Date(log.created_at).toLocaleString()}</td>
+                                <td>${formatDateTime(log.created_at)}</td>
                                 <td>${log.execution_type === 'manual' ? '手动' : '定时'}</td>
                                 <td>${log.steps || '-'}</td>
                                 <td>
@@ -1121,6 +1636,14 @@
         async function executeSteps() {
             const steps = parseInt(document.getElementById('stepSlider').value);
             
+            const checkboxes = document.querySelectorAll('.account-checkbox:checked');
+            const selectedAccountIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
+            
+            if (selectedAccountIds.length === 0) {
+                showAlert('请至少选择一个账号', 'error');
+                return;
+            }
+
             try {
                 const response = await fetch('/api/steps/execute', {
                     method: 'POST',
@@ -1128,14 +1651,17 @@
                         'Content-Type': 'application/json',
                         'X-User-ID': currentUser.id
                     },
-                    body: JSON.stringify({ steps })
+                    body: JSON.stringify({ 
+                        steps,
+                        account_ids: selectedAccountIds
+                    })
                 });
 
                 const data = await response.json();
 
                 if (data.success) {
                     showAlert(data.message, 'success');
-                    loadUserData(); // 重新加载数据
+                    loadUserData({ preserveAccountSelection: true }); // 重新加载数据但保持选择
                 } else {
                     showAlert(data.message, 'error');
                 }
@@ -1190,17 +1716,117 @@
         // 显示添加任务模态框
         function showAddTaskModal() {
             document.getElementById('addTaskModal').style.display = 'block';
+            loadTaskAccounts();
+        }
+
+        // 加载任务账号列表
+        async function loadTaskAccounts() {
+            const accountsList = document.getElementById('taskAccountsList');
+
+            if (accounts.length === 0) {
+                accountsList.innerHTML = '<div style="color: #64748b; font-size: 14px;">请先添加小米运动账号</div>';
+                return;
+            }
+
+            accountsList.innerHTML = `
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 8px;">
+                    <input type="checkbox" id="selectAllTaskAccounts" onclick="toggleSelectAllTaskAccounts()" style="width: 18px; height: 18px; cursor: pointer;">
+                    <span style="font-weight: 600;">全选/取消全选</span>
+                </label>
+                ${accounts.map(account => {
+                    const nickname = account.nickname || account.username;
+                    const maskedUsername = maskUsername(account.username);
+                    return `
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0;">
+                            <input type="checkbox" class="task-account-checkbox" value="${account.id}" style="width: 18px; height: 18px; cursor: pointer;">
+                            <span style="font-size: 14px;">${nickname} (${maskedUsername})</span>
+                        </label>
+                    `;
+                }).join('')}
+            `;
+
+            // 添加全选复选框事件监听
+            const selectAllCheckbox = document.getElementById('selectAllTaskAccounts');
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function() {
+                    const checkboxes = document.querySelectorAll('.task-account-checkbox');
+                    checkboxes.forEach(cb => cb.checked = selectAllCheckbox.checked);
+                });
+            }
+
+            // 添加账号复选框事件监听
+            const accountCheckboxes = document.querySelectorAll('.task-account-checkbox');
+            accountCheckboxes.forEach(cb => {
+                cb.addEventListener('change', updateTaskSelectAllState);
+            });
+        }
+
+        // 全选/取消全选任务账号
+        function toggleSelectAllTaskAccounts() {
+            const selectAll = document.getElementById('selectAllTaskAccounts');
+            const checkboxes = document.querySelectorAll('.task-account-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = selectAll.checked;
+            });
+        }
+
+        // 更新任务账号全选状态
+        function updateTaskSelectAllState() {
+            const selectAll = document.getElementById('selectAllTaskAccounts');
+            if (!selectAll) return;
+
+            const checkboxes = document.querySelectorAll('.task-account-checkbox');
+            if (checkboxes.length === 0) {
+                selectAll.checked = false;
+                return;
+            }
+
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            selectAll.checked = allChecked;
         }
 
         // 处理添加任务
         async function handleAddTask(e) {
             e.preventDefault();
-            
+
             const name = document.getElementById('taskName').value.trim();
             const description = document.getElementById('taskDescription').value.trim();
-            const cronExpression = document.getElementById('taskCron').value;
-            const steps = parseInt(document.getElementById('taskSteps').value);
-            
+            const cronSelect = document.getElementById('taskCron').value;
+            const incrementType = document.getElementById('taskIncrementType').value;
+
+            // 获取cron表达式
+            let cronExpression;
+            if (cronSelect === 'custom') {
+                cronExpression = document.getElementById('customCron').value.trim();
+                if (!cronExpression) {
+                    showAlert('请输入自定义Cron表达式', 'error');
+                    return;
+                }
+            } else {
+                cronExpression = cronSelect;
+            }
+
+            // 获取选中的账号ID列表
+            const selectedAccountCheckboxes = document.querySelectorAll('.task-account-checkbox:checked');
+            const selectedAccountIds = Array.from(selectedAccountCheckboxes).map(cb => parseInt(cb.value));
+
+            let steps, minIncrement, maxIncrement;
+
+            if (incrementType === 'random') {
+                steps = parseInt(document.getElementById('taskBaseSteps').value);
+                minIncrement = parseInt(document.getElementById('taskMinIncrement').value);
+                maxIncrement = parseInt(document.getElementById('taskMaxIncrement').value);
+
+                if (minIncrement >= maxIncrement) {
+                    showAlert('最大增长步数必须大于最小增长步数', 'error');
+                    return;
+                }
+            } else {
+                steps = parseInt(document.getElementById('taskSteps').value);
+                minIncrement = 500;
+                maxIncrement = 1000;
+            }
+
             if (!name || !cronExpression) {
                 showAlert('请输入任务名称和执行时间', 'error');
                 return;
@@ -1209,11 +1835,20 @@
             try {
                 const response = await fetch('/api/tasks', {
                     method: 'POST',
-                    headers: { 
+                    headers: {
                         'Content-Type': 'application/json',
                         'X-User-ID': currentUser.id
                     },
-                    body: JSON.stringify({ name, description, cron_expression: cronExpression, steps })
+                    body: JSON.stringify({
+                        name,
+                        description,
+                        cron_expression: cronExpression,
+                        steps,
+                        increment_type: incrementType,
+                        min_increment: minIncrement,
+                        max_increment: maxIncrement,
+                        account_ids: selectedAccountIds
+                    })
                 });
 
                 const data = await response.json();
@@ -1228,6 +1863,77 @@
                 }
             } catch (error) {
                 showAlert('添加任务异常: ' + error.message, 'error');
+            }
+        }
+
+        // 修改账号
+        function editAccount(accountId) {
+            const account = accounts.find(acc => acc.id === accountId);
+            if (!account) {
+                showAlert('账号不存在', 'error');
+                return;
+            }
+
+            // 填充表单
+            document.getElementById('editAccountId').value = account.id;
+            document.getElementById('editAccountUsername').value = account.username;
+            document.getElementById('editAccountPassword').value = '';
+            document.getElementById('editAccountNickname').value = account.nickname || '';
+            document.getElementById('editAccountIsActive').value = account.is_active ? 'true' : 'false';
+
+            // 显示模态框
+            document.getElementById('editAccountModal').style.display = 'block';
+        }
+
+        // 处理修改账号表单
+        async function handleEditAccount(e) {
+            e.preventDefault();
+
+            const accountId = document.getElementById('editAccountId').value;
+            const username = document.getElementById('editAccountUsername').value.trim();
+            const password = document.getElementById('editAccountPassword').value.trim();
+            const nickname = document.getElementById('editAccountNickname').value.trim();
+            const isActive = document.getElementById('editAccountIsActive').value === 'true';
+
+            if (!username) {
+                showAlert('请输入用户名', 'error');
+                return;
+            }
+
+            // 准备更新数据
+            const updateData = {
+                username,
+                nickname,
+                is_active: isActive
+            };
+
+            // 只有在输入密码时才更新密码
+            if (password) {
+                updateData.password = password;
+            }
+
+            try {
+                const response = await fetch(`/api/accounts/${accountId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify(updateData)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('账号修改成功', 'success');
+                    closeModal('editAccountModal');
+                    loadAccounts();
+                    loadStats();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('修改账号异常: ' + error.message, 'error');
             }
         }
 
@@ -1291,17 +1997,129 @@
             showLoginPage();
         }
 
-        // 显示提示信息
-        function showAlert(message, type) {
-            const alertDiv = document.createElement('div');
-            alertDiv.className = `alert alert-${type}`;
-            alertDiv.textContent = message;
-            
-            document.body.insertBefore(alertDiv, document.body.firstChild);
-            
+        // 显示提示信息（右上角Toast）
+        function showAlert(message, type = 'info') {
+            const toastContainer = document.getElementById('toastContainer');
+
+            // 创建toast元素
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+
+            // 设置图标
+            const iconMap = {
+                'success': '✓',
+                'error': '✕',
+                'info': 'ℹ'
+            };
+
+            // 设置图标
+            const icon = document.createElement('div');
+            icon.className = 'toast-icon';
+            icon.textContent = iconMap[type] || 'ℹ';
+
+            // 设置消息
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'toast-message';
+            messageDiv.textContent = message;
+
+            // 设置关闭按钮
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'toast-close';
+            closeBtn.innerHTML = '×';
+            closeBtn.onclick = () => hideToast(toast);
+
+            // 组装toast
+            toast.appendChild(icon);
+            toast.appendChild(messageDiv);
+            toast.appendChild(closeBtn);
+
+            // 添加到容器
+            toastContainer.appendChild(toast);
+
+            // 显示动画
             setTimeout(() => {
-                alertDiv.remove();
+                toast.classList.add('show');
+            }, 100);
+
+            // 自动隐藏
+            setTimeout(() => {
+                hideToast(toast);
             }, 3000);
+        }
+
+        // 隐藏toast
+        function hideToast(toast) {
+            toast.classList.remove('show');
+            toast.classList.add('hide');
+
+            // 动画完成后移除元素
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 300);
+        }
+
+        // 切换步数类型显示
+        function toggleIncrementFields() {
+            const incrementType = document.getElementById('taskIncrementType').value;
+            const fixedGroup = document.getElementById('fixedStepsGroup');
+            const randomGroup = document.getElementById('randomStepsGroup');
+
+            if (incrementType === 'random') {
+                fixedGroup.style.display = 'none';
+                randomGroup.style.display = 'block';
+            } else {
+                fixedGroup.style.display = 'block';
+                randomGroup.style.display = 'none';
+            }
+        }
+
+        // 处理cron表达式变化
+        function handleCronChange() {
+            const cronSelect = document.getElementById('taskCron');
+            const customCronGroup = document.getElementById('customCronGroup');
+            const customCronInput = document.getElementById('customCron');
+
+            if (cronSelect.value === 'custom') {
+                customCronGroup.style.display = 'block';
+                customCronInput.required = true;
+            } else {
+                customCronGroup.style.display = 'none';
+                customCronInput.required = false;
+                customCronInput.value = '';
+            }
+        }
+
+        // 处理修改任务的cron表达式变化
+        function handleEditCronChange() {
+            const cronSelect = document.getElementById('editTaskCron');
+            const customCronGroup = document.getElementById('editCustomCronGroup');
+            const customCronInput = document.getElementById('editCustomCron');
+
+            if (cronSelect.value === 'custom') {
+                customCronGroup.style.display = 'block';
+                customCronInput.required = true;
+            } else {
+                customCronGroup.style.display = 'none';
+                customCronInput.required = false;
+                customCronInput.value = '';
+            }
+        }
+
+        // 切换修改任务的步数类型显示
+        function toggleEditIncrementFields() {
+            const incrementType = document.getElementById('editTaskIncrementType').value;
+            const fixedGroup = document.getElementById('editFixedStepsGroup');
+            const randomGroup = document.getElementById('editRandomStepsGroup');
+
+            if (incrementType === 'random') {
+                fixedGroup.style.display = 'none';
+                randomGroup.style.display = 'block';
+            } else {
+                fixedGroup.style.display = 'block';
+                randomGroup.style.display = 'none';
+            }
         }
 
         // 工具函数
@@ -1324,14 +2142,106 @@
 
         function formatCronExpression(cron) {
             const expressions = {
+                '*/30 * * * *': '每30分钟',
+                '0 */1 * * *': '每1小时',
+                '0 */2 * * *': '每2小时',
+                '0 */6 * * *': '每6小时',
                 '0 9 * * *': '每天 09:00',
+                '0 11 * * *': '每天 11:00',
                 '0 12 * * *': '每天 12:00',
                 '0 18 * * *': '每天 18:00',
                 '0 21 * * *': '每天 21:00',
-                '0 */2 * * *': '每2小时',
-                '0 */6 * * *': '每6小时'
+                '30 9,18 * * *': '每天 09:30 和 18:30',
+                '0 9,14,20 * * *': '每天 09:00、14:00、20:00'
             };
-            return expressions[cron] || cron;
+
+            // 如果是自定义表达式，返回原值
+            if (expressions[cron]) {
+                return expressions[cron];
+            }
+
+            // 尝试解析简单格式
+            const parts = cron.split(' ');
+            if (parts.length === 5) {
+                // 标准格式：分 时 日 月 星期
+                const [minute, hour, day, month, weekday] = parts;
+
+                // 每X分钟
+                if (minute.startsWith('*/') && hour === '*' && day === '*' && month === '*' && weekday === '*') {
+                    const interval = minute.substring(2);
+                    return `每${interval}分钟`;
+                }
+
+                // 每X小时
+                if (minute === '0' && hour.startsWith('*/') && day === '*' && month === '*' && weekday === '*') {
+                    const interval = hour.substring(2);
+                    return `每${interval}小时`;
+                }
+
+                // 每天指定时间
+                if (day === '*' && month === '*' && weekday === '*' && hour !== '*') {
+                    if (hour.includes(',')) {
+                        const hours = hour.split(',').map(h => h.padStart(2, '0')).join('、');
+                        if (minute === '0') {
+                            return `每天 ${hours}:00`;
+                        } else {
+                            return `每天 ${hours}:${minute.padStart(2, '0')}`;
+                        }
+                    } else {
+                        const hourStr = hour.padStart(2, '0');
+                        if (minute === '0') {
+                            return `每天 ${hourStr}:00`;
+                        } else {
+                            return `每天 ${hourStr}:${minute.padStart(2, '0')}`;
+                        }
+                    }
+                }
+            } else if (parts.length === 6) {
+                // Quartz格式：秒 分 时 日 月 星期
+                const [second, minute, hour, day, month, weekday] = parts;
+
+                // 每天指定时间（忽略秒）
+                if (day === '*' && month === '*' && weekday === '*' && hour !== '*') {
+                    if (hour.includes(',')) {
+                        const hours = hour.split(',').map(h => h.padStart(2, '0')).join('、');
+                        if (minute === '0' && second === '0') {
+                            return `每天 ${hours}:00`;
+                        } else if (second === '0') {
+                            return `每天 ${hours}:${minute.padStart(2, '0')}`;
+                        } else {
+                            return `每天 ${hours}:${minute.padStart(2, '0')}:${second.padStart(2, '0')}`;
+                        }
+                    } else {
+                        const hourStr = hour.padStart(2, '0');
+                        const minuteStr = minute.padStart(2, '0');
+                        const secondStr = second.padStart(2, '0');
+                        if (second === '0') {
+                            return `每天 ${hourStr}:${minuteStr}`;
+                        } else {
+                            return `每天 ${hourStr}:${minuteStr}:${secondStr}`;
+                        }
+                    }
+                }
+            }
+
+            return cron;
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            if (Number.isNaN(date.getTime())) {
+                return dateString;
+            }
+            return date.toLocaleString('zh-CN', {
+                hour12: false,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
         }
 
         // 点击模态框外部关闭

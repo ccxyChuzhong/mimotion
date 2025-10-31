@@ -3,9 +3,9 @@
 数据库管理工具
 """
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from flask import Flask
-from models import db, User, MiAccount, ScheduledTask, ExecutionLog, SystemConfig
+from models import db, User, MiAccount, ScheduledTask, ExecutionLog, SystemConfig, now_utc
 from werkzeug.security import generate_password_hash
 import json
 
@@ -65,7 +65,7 @@ def create_default_admin():
         admin.set_password('admin123')
         db.session.add(admin)
         db.session.commit()
-        print("✅ 默认管理员用户已创建: admin/admin123")
+        print("默认管理员用户已创建: admin/admin123")
 
 def get_system_config(key, default_value=None):
     """获取系统配置"""
@@ -79,7 +79,7 @@ def set_system_config(key, value, description=None):
         config.value = value
         if description:
             config.description = description
-        config.updated_at = datetime.utcnow()
+        config.updated_at = now_utc()
     else:
         config = SystemConfig(key=key, value=value, description=description)
         db.session.add(config)
@@ -90,7 +90,7 @@ def set_system_config(key, value, description=None):
 def cleanup_old_logs():
     """清理过期日志"""
     retention_days = int(get_system_config('log_retention_days', '30'))
-    cutoff_date = datetime.utcnow() - timedelta(days=retention_days)
+    cutoff_date = now_utc() - timedelta(days=retention_days)
     
     old_logs = ExecutionLog.query.filter(ExecutionLog.created_at < cutoff_date).all()
     for log in old_logs:
@@ -116,7 +116,7 @@ def get_user_stats(user_id):
     }
     
     # 最近7天的执行统计
-    week_ago = datetime.utcnow() - timedelta(days=7)
+    week_ago = now_utc() - timedelta(days=7)
     recent_logs = ExecutionLog.query.filter(
         ExecutionLog.user_id == user_id,
         ExecutionLog.created_at >= week_ago
@@ -129,5 +129,5 @@ def get_user_stats(user_id):
 
 if __name__ == '__main__':
     app = create_app()
-    print("✅ 数据库初始化完成")
-    print("📊 数据库文件位置:", os.path.join(os.path.dirname(__file__), "mimotion.db"))
+    print("数据库初始化完成")
+    print("数据库文件位置:", os.path.join(os.path.dirname(__file__), "mimotion.db"))

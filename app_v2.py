@@ -12,11 +12,12 @@ import json
 import os
 import uuid
 import traceback
+import sqlite3
 from functools import wraps
 
 # 导入自定义模块
 from database import create_app, get_system_config, get_user_stats
-from models import db, User, MiAccount, ScheduledTask, ExecutionLog, SystemConfig
+from models import db, User, MiAccount, ScheduledTask, ExecutionLog, SystemConfig, now_utc
 from scheduler import create_scheduler
 from main import MiMotionRunner, get_beijing_time, get_time
 
@@ -101,7 +102,7 @@ def login():
             return jsonify({'success': False, 'message': '账户已被禁用'}), 401
         
         # 更新最后登录时间
-        user.last_login = datetime.utcnow()
+        user.last_login = now_utc()
         db.session.commit()
         
         return jsonify({
@@ -197,28 +198,37 @@ def add_account():
 @app.route('/api/accounts/<int:account_id>', methods=['PUT'])
 @login_required
 def update_account(account_id):
-    """更新账号信息"""
+    """修改账号"""
     try:
         user = get_current_user()
         account = MiAccount.query.filter_by(id=account_id, user_id=user.id).first()
-        
+
         if not account:
             return jsonify({'success': False, 'message': '账号不存在'}), 404
-        
+
         data = request.get_json()
-        account.nickname = data.get('nickname', account.nickname)
-        account.is_active = data.get('is_active', account.is_active)
-        
+
+        # 更新账号信息
+        if 'username' in data:
+            account.username = data['username'].strip()
+        if 'password' in data and data['password']:
+            account.password = data['password']  # 会自动加密
+        if 'nickname' in data:
+            account.nickname = data['nickname'].strip()
+        if 'is_active' in data:
+            account.is_active = data['is_active']
+
         db.session.commit()
-        
+
         return jsonify({
             'success': True,
-            'message': '账号更新成功',
+            'message': '账号修改成功',
             'account': account.to_dict()
         })
-        
+
     except Exception as e:
-        return jsonify({'success': False, 'message': f'更新账号异常: {str(e)}'}), 500
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'修改账号异常: {str(e)}'}), 500
 
 @app.route('/api/accounts/<int:account_id>', methods=['DELETE'])
 @login_required
@@ -290,13 +300,13 @@ def execute_steps():
                     steps=steps if success else None,
                     status='success' if success else 'failed',
                     message=result_msg,
-                    created_at=datetime.utcnow()
+                    created_at=now_utc()
                 )
                 db.session.add(log)
                 
                 if success:
                     success_count += 1
-                    account.last_sync = datetime.utcnow()
+                    account.last_sync = now_utc()
                 
                 results.append({
                     'account_id': account.id,
@@ -315,7 +325,7 @@ def execute_steps():
                     execution_type='manual',
                     status='failed',
                     message=f'执行异常: {str(e)}',
-                    created_at=datetime.utcnow()
+                    created_at=now_utc()
                 )
                 db.session.add(log)
                 
@@ -369,18 +379,29 @@ def create_task():
     try:
         user = get_current_user()
         data = request.get_json()
-        
+
         name = data.get('name', '').strip()
         description = data.get('description', '').strip()
         cron_expression = data.get('cron_expression', '').strip()
         steps = data.get('steps', 0)
-        
+        increment_type = data.get('increment_type', 'fixed')
+        min_increment = data.get('min_increment', 500)
+        max_increment = data.get('max_increment', 1000)
+        account_ids = data.get('account_ids', [])  # 选中的账号ID列表
+
         if not name or not cron_expression:
             return jsonify({'success': False, 'message': '任务名称和cron表达式不能为空'}), 400
-        
+
         if not isinstance(steps, int) or steps < 1 or steps > 99880:
             return jsonify({'success': False, 'message': '步数必须在1-99880之间'}), 400
-        
+
+        # 验证随机增长参数
+        if increment_type == 'random':
+            if not isinstance(min_increment, int) or min_increment < 1:
+                return jsonify({'success': False, 'message': '最小增长步数必须大于0'}), 400
+            if not isinstance(max_increment, int) or max_increment < min_increment:
+                return jsonify({'success': False, 'message': '最大增长步数必须大于等于最小增长步数'}), 400
+
         # 创建任务
         task = ScheduledTask(
             user_id=user.id,
@@ -388,20 +409,25 @@ def create_task():
             description=description,
             cron_expression=cron_expression,
             steps=steps,
+            increment_type=increment_type,
+            min_increment=min_increment,
+            max_increment=max_increment,
+            account_ids=json.dumps(account_ids) if account_ids else None,
             is_active=True
         )
         db.session.add(task)
         db.session.commit()
-        
-        # 重新加载调度器
+
+        # 强制重新加载调度器（清空缓存的任务ID列表，确保新任务被调度）
+        scheduler.loaded_task_ids = set()
         scheduler._load_and_schedule_tasks()
-        
+
         return jsonify({
             'success': True,
             'message': '任务创建成功',
             'task': task.to_dict()
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'message': f'创建任务异常: {str(e)}'}), 500
 
@@ -412,28 +438,40 @@ def update_task(task_id):
     try:
         user = get_current_user()
         task = ScheduledTask.query.filter_by(id=task_id, user_id=user.id).first()
-        
+
         if not task:
             return jsonify({'success': False, 'message': '任务不存在'}), 404
-        
+
         data = request.get_json()
         task.name = data.get('name', task.name)
         task.description = data.get('description', task.description)
         task.cron_expression = data.get('cron_expression', task.cron_expression)
         task.steps = data.get('steps', task.steps)
         task.is_active = data.get('is_active', task.is_active)
-        
+
+        # 更新随机增长相关字段
+        if 'increment_type' in data:
+            task.increment_type = data.get('increment_type', task.increment_type)
+        if 'min_increment' in data:
+            task.min_increment = data.get('min_increment', task.min_increment)
+        if 'max_increment' in data:
+            task.max_increment = data.get('max_increment', task.max_increment)
+        if 'account_ids' in data:
+            account_ids = data.get('account_ids', [])
+            task.account_ids = json.dumps(account_ids) if account_ids else None
+
         db.session.commit()
-        
-        # 重新加载调度器
+
+        # 强制重新加载调度器（清空缓存的任务ID列表，确保新任务被调度）
+        scheduler.loaded_task_ids = set()
         scheduler._load_and_schedule_tasks()
-        
+
         return jsonify({
             'success': True,
             'message': '任务更新成功',
             'task': task.to_dict()
         })
-        
+
     except Exception as e:
         return jsonify({'success': False, 'message': f'更新任务异常: {str(e)}'}), 500
 
@@ -451,7 +489,8 @@ def delete_task(task_id):
         db.session.delete(task)
         db.session.commit()
         
-        # 重新加载调度器
+        # 强制重新加载调度器（清空缓存的任务ID列表，确保新任务被调度）
+        scheduler.loaded_task_ids = set()
         scheduler._load_and_schedule_tasks()
         
         return jsonify({'success': True, 'message': '任务删除成功'})
@@ -516,6 +555,59 @@ def get_stats():
 
 # ==================== 系统相关 ====================
 
+# ========================================
+# ========== 数据库迁移方法（一次性）==========
+# 此方法仅在应用升级时使用，用于添加新字段
+# 功能：自动检查并添加缺失的数据库字段
+# 删除说明：字段添加完成后，可删除此整个方法和其调用
+# ========================================
+
+def migrate_database_if_needed():
+    """
+    数据库迁移：检查并添加缺失的字段
+    注意：此方法为一次性使用，字段添加完成后可删除
+    """
+    db_path = os.path.join(os.path.dirname(__file__), 'mimotion.db')
+
+    if not os.path.exists(db_path):
+        print("数据库文件不存在，跳过迁移")
+        return
+
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+
+    # 检查表结构
+    cursor.execute("PRAGMA table_info(scheduled_tasks)")
+    columns = [col[1] for col in cursor.fetchall()]
+
+    # 需要添加的新字段
+    new_columns = {
+        'increment_type': "ALTER TABLE scheduled_tasks ADD COLUMN increment_type TEXT DEFAULT 'fixed'",
+        'min_increment': "ALTER TABLE scheduled_tasks ADD COLUMN min_increment INTEGER DEFAULT 500",
+        'max_increment': "ALTER TABLE scheduled_tasks ADD COLUMN max_increment INTEGER DEFAULT 1000",
+        'last_steps': "ALTER TABLE scheduled_tasks ADD COLUMN last_steps INTEGER",
+        'account_ids': "ALTER TABLE scheduled_tasks ADD COLUMN account_ids TEXT"
+    }
+
+    # 添加不存在的列
+    for col_name, sql in new_columns.items():
+        if col_name not in columns:
+            try:
+                cursor.execute(sql)
+                print(f"数据库迁移：添加列 {col_name} 成功")
+            except Exception as e:
+                print(f"数据库迁移：添加列 {col_name} 失败 - {e}")
+        # else:
+        #     print(f"数据库迁移：列 {col_name} 已存在")
+
+    conn.commit()
+    conn.close()
+    print("数据库迁移完成")
+
+# ========================================
+# ============== 迁移方法结束 ==============
+# ========================================
+
 @app.route('/api/health', methods=['GET'])
 def health():
     """健康检查"""
@@ -536,10 +628,25 @@ def index():
         return "页面文件未找到", 404
 
 if __name__ == '__main__':
+    # ========================================
+    # ========== 调用数据库迁移方法 ==========
+    # 说明：在应用启动时自动检查并添加缺失的数据库字段
+    # 删除说明：字段添加完成后，请删除下面这一行
+    # ========================================
+    migrate_database_if_needed()
+
     # 启动调度器
     scheduler.start()
-    
+
     try:
         app.run(host='0.0.0.0', port=5000, debug=True)
     finally:
         scheduler.stop()
+
+# ========================================
+# ========== 数据库迁移方法删除指南 ==========
+# 当所有字段都已添加完成后，请执行以下操作：
+# 1. 删除整个 migrate_database_if_needed() 方法（第553-593行）
+# 2. 删除 migrate_database_if_needed() 的调用（第625行）
+# 3. 导入语句中的 sqlite3 可保留，其他地方可能用到
+# ========================================
