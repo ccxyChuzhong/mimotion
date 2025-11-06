@@ -20,6 +20,9 @@ from database import create_app, get_system_config, get_user_stats
 from models import db, User, MiAccount, ScheduledTask, ExecutionLog, SystemConfig, now_utc
 from scheduler import create_scheduler
 from main import MiMotionRunner, get_beijing_time, get_time
+from util import zepp_helper
+from util.proxy_checker import ProxyChecker
+from util.proxy_pool_manager import get_proxy_manager
 
 # 创建Flask应用
 app = create_app()
@@ -146,6 +149,9 @@ def add_account():
         user = get_current_user()
         data = request.get_json()
         
+        if not data:
+            return jsonify({'success': False, 'message': '请求体为空或格式错误'}), 400
+        
         username = data.get('username', '').strip()
         password = data.get('password', '').strip()
         nickname = data.get('nickname', '').strip()
@@ -170,10 +176,15 @@ def add_account():
             app_token = runner.login()
             
             if app_token is None:
-                return jsonify({'success': False, 'message': '账号验证失败，请检查用户名和密码'}), 400
+                error_msg = runner.log_str if runner.log_str else '账号验证失败，请检查用户名和密码'
+                # 如果是限流错误，给出友好提示
+                if "429" in error_msg:
+                    return jsonify({'success': False, 'message': f'小米服务器限流中，请稍后再试。错误信息: {error_msg}'}), 429
+                return jsonify({'success': False, 'message': f'账号验证失败: {error_msg}'}), 400
                 
         except Exception as e:
-            return jsonify({'success': False, 'message': f'账号验证异常: {str(e)}'}), 400
+            error_detail = f'{str(e)}\n{traceback.format_exc()}'
+            return jsonify({'success': False, 'message': f'账号验证异常: {error_detail}'}), 400
         
         # 创建账号记录
         account = MiAccount(
@@ -193,7 +204,8 @@ def add_account():
         })
         
     except Exception as e:
-        return jsonify({'success': False, 'message': f'添加账号异常: {str(e)}'}), 500
+        error_detail = f'{str(e)}\n{traceback.format_exc()}'
+        return jsonify({'success': False, 'message': f'添加账号异常: {error_detail}'}), 500
 
 @app.route('/api/accounts/<int:account_id>', methods=['PUT'])
 @login_required
@@ -281,14 +293,22 @@ def execute_steps():
         results = []
         success_count = 0
         
+        # 多账号间隔时间（秒），手动执行默认为 10 秒
+        account_interval = data.get('account_interval', 10) or 10
+        
         # 设置全局变量
         import main
+        import time
         main.user_tokens = {}
         main.aes_key = b'default_aes_key16'
         main.encrypt_support = True
         
-        for account in accounts:
+        print(f"[手动执行] 将执行 {len(accounts)} 个账号，账号间隔: {account_interval} 秒")
+
+        for idx, account in enumerate(accounts):
             try:
+                print(f"\n[账号执行] {idx + 1}/{len(accounts)} - {account.username}")
+                
                 runner = MiMotionRunner(account.username, account.password)
                 result_msg, success = runner.login_and_post_step(steps, steps)
                 
@@ -307,6 +327,9 @@ def execute_steps():
                 if success:
                     success_count += 1
                     account.last_sync = now_utc()
+                    print(f"[账号结果] ✓ {account.username} 执行成功")
+                else:
+                    print(f"[账号结果] ✗ {account.username} 执行失败: {result_msg}")
                 
                 results.append({
                     'account_id': account.id,
@@ -317,7 +340,14 @@ def execute_steps():
                     'steps': steps if success else 0
                 })
                 
+                # 多账号间隔，避免频繁请求触发小米 API 限流
+                if idx < len(accounts) - 1:
+                    print(f"[间隔等待] 等待 {account_interval} 秒后执行下一个账号...")
+                    time.sleep(account_interval)
+                
             except Exception as e:
+                print(f"[账号结果] ✗ {account.username} 执行异常: {str(e)}")
+                
                 # 记录异常日志
                 log = ExecutionLog(
                     user_id=user.id,
@@ -337,6 +367,11 @@ def execute_steps():
                     'message': f'执行异常: {str(e)}',
                     'steps': 0
                 })
+                
+                # 异常后仍然等待间隔
+                if idx < len(accounts) - 1:
+                    print(f"[间隔等待] 等待 {account_interval} 秒后执行下一个账号...")
+                    time.sleep(account_interval)
         
         db.session.commit()
         
@@ -626,6 +661,177 @@ def index():
             return f.read()
     except FileNotFoundError:
         return "页面文件未找到", 404
+
+# ==================== 代理管理相关 ====================
+
+@app.route('/api/system/proxy-status', methods=['GET'])
+@login_required
+def get_proxy_status():
+    """获取当前代理状态"""
+    try:
+        manager = get_proxy_manager()
+        active_proxy = manager.get_active_proxy()
+        backups = manager.list_backups()
+
+        return jsonify({
+            'success': True,
+            'proxy_enabled': active_proxy is not None,
+            'current_proxy': active_proxy,
+            'backup_proxies': backups
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'获取代理状态异常: {str(e)}'}), 500
+
+
+
+@app.route('/api/system/set-proxy', methods=['POST'])
+@login_required
+def set_proxy_manual():
+    """手动设置或禁用代理"""
+    try:
+        data = request.get_json()
+        proxy_url = data.get('proxy_url')
+        manager = get_proxy_manager()
+
+        if proxy_url:
+            if not manager.set_active_proxy(proxy_url):
+                return jsonify({'success': False, 'message': '代理地址格式无效'}), 400
+
+            zepp_helper.set_proxy(proxy_url)
+            manager.ensure_active_in_list()
+
+            return jsonify({
+                'success': True,
+                'message': '代理已启用',
+                'proxy': manager.get_active_proxy(),
+                'backup_proxies': manager.list_backups()
+            })
+        else:
+            manager.clear_active_proxy()
+            zepp_helper.set_proxy(None)
+            return jsonify({
+                'success': True,
+                'message': '已禁用代理（使用直连模式）',
+                'backup_proxies': manager.list_backups()
+            })
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'设置代理异常: {str(e)}'}), 500
+
+
+@app.route('/api/system/proxy-backups', methods=['POST'])
+@login_required
+def add_backup_proxy():
+    """添加备选代理"""
+    try:
+        data = request.get_json() or {}
+        proxy_url = data.get('proxy_url')
+
+        if not proxy_url:
+            return jsonify({'success': False, 'message': '代理地址不能为空'}), 400
+
+        manager = get_proxy_manager()
+        if manager.add_backup_proxy(proxy_url):
+            return jsonify({
+                'success': True,
+                'message': '备选代理已添加',
+                'backup_proxies': manager.list_backups()
+            })
+
+        return jsonify({'success': False, 'message': '添加备选代理失败'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'添加备选代理异常: {str(e)}'}), 500
+
+
+@app.route('/api/system/proxy-backups', methods=['DELETE'])
+@login_required
+def remove_backup_proxy():
+    """移除备选代理"""
+    try:
+        data = request.get_json() or {}
+        proxy_url = data.get('proxy_url')
+
+        if not proxy_url:
+            return jsonify({'success': False, 'message': '代理地址不能为空'}), 400
+
+        manager = get_proxy_manager()
+        if manager.remove_backup_proxy(proxy_url):
+            return jsonify({
+                'success': True,
+                'message': '备选代理已移除',
+                'backup_proxies': manager.list_backups(),
+                'current_proxy': manager.get_active_proxy()
+            })
+
+        return jsonify({'success': False, 'message': '备选代理不存在'}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'移除备选代理异常: {str(e)}'}), 500
+
+
+@app.route('/api/system/proxy-test', methods=['POST'])
+@login_required
+def test_proxy_availability():
+    """测试指定代理是否可用"""
+    try:
+        data = request.get_json() or {}
+        proxy_url = data.get('proxy_url')
+
+        if not proxy_url:
+            return jsonify({'success': False, 'message': '代理地址不能为空'}), 400
+
+        proxy_url = proxy_url.strip()
+        if not proxy_url.startswith('http://') and not proxy_url.startswith('https://'):
+            proxy_url = f'http://{proxy_url}'
+
+        proxy_config = {
+            'http': proxy_url,
+            'https': proxy_url
+        }
+
+        is_available = ProxyChecker.check_proxy(proxy_config)
+
+        return jsonify({
+            'success': True,
+            'proxy': proxy_url,
+            'available': is_available
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'检测代理异常: {str(e)}'}), 500
+
+
+@app.route('/api/system/proxy-switch', methods=['POST'])
+@login_required
+def switch_proxy_from_backup():
+    """从备选列表切换代理"""
+    try:
+        data = request.get_json() or {}
+        proxy_url = data.get('proxy_url')
+
+        if not proxy_url:
+            return jsonify({'success': False, 'message': '代理地址不能为空'}), 400
+
+        manager = get_proxy_manager()
+
+        if proxy_url not in manager.list_backups():
+            return jsonify({'success': False, 'message': '代理不在备选列表中'}), 404
+
+        if not manager.set_active_proxy(proxy_url):
+            return jsonify({'success': False, 'message': '设置代理失败'}), 400
+
+        zepp_helper.set_proxy(proxy_url)
+        manager.ensure_active_in_list()
+
+        return jsonify({
+            'success': True,
+            'message': f'已切换代理: {proxy_url}',
+            'current_proxy': manager.get_active_proxy(),
+            'backup_proxies': manager.list_backups()
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'切换代理异常: {str(e)}'}), 500
+
+
+# ==================== 代理管理相关 ====================
+
 
 if __name__ == '__main__':
     # ========================================

@@ -10,6 +10,44 @@ import pytz
 import requests
 
 from util.aes_help import encrypt_data, HM_AES_KEY, HM_AES_IV
+from util.proxy_checker import ProxyChecker
+
+# ============ 代理支持 ============
+# 如果需要使用代理，可以设置这个全局变量
+# 格式: {'https': 'http://proxy_ip:proxy_port', 'http': 'http://proxy_ip:proxy_port'}
+PROXY_CONFIG = None
+
+def set_proxy(proxy_url: str | None):
+    """
+    设置全局代理配置
+    proxy_url: 代理地址，格式为 'http://ip:port'，如 'http://192.168.1.1:8080'
+              如果为 None 则禁用代理
+    """
+    global PROXY_CONFIG
+    if proxy_url is None:
+        PROXY_CONFIG = None
+        print("已禁用代理")
+    else:
+        PROXY_CONFIG = {
+            'http': proxy_url,
+            'https': proxy_url
+        }
+        print(f"已设置代理: {proxy_url}")
+
+def get_proxy_config():
+    """
+    获取当前代理配置
+    如果设置了代理，会先检查代理是否可用
+    如果代理不可用，会自动切换到直连
+    """
+    if PROXY_CONFIG is None:
+        return None
+    
+    # 检查代理是否可用，如果不可用则返回 None (直连)
+    effective_proxy = ProxyChecker.get_effective_proxy(PROXY_CONFIG, timeout=5)
+    return effective_proxy
+
+# ============ 代理支持结束 ============
 
 
 # 通过账号密码获取access_token和refresh_token 但是refresh_token不知道怎么使用
@@ -39,7 +77,7 @@ def login_access_token(user, password) -> (str | None, str | None):
     cipher_data = encrypt_data(plaintext, HM_AES_KEY, HM_AES_IV)
 
     url1 = 'https://api-user.zepp.com/v2/registrations/tokens'
-    r1 = requests.post(url1, data=cipher_data, headers=headers, allow_redirects=False, timeout=5)
+    r1 = requests.post(url1, data=cipher_data, headers=headers, allow_redirects=False, timeout=5, proxies=get_proxy_config())
     if r1.status_code != 303:
         return None, "登录异常，status: %d" % r1.status_code
     try:
@@ -127,7 +165,7 @@ def grant_login_tokens(access_token, device_id, is_phone=False) -> (str | None, 
             "source": "com.xiaomi.hm.health:6.14.0:50818",
             "third_name": "email",
         }
-    resp = requests.post(url, data=data, headers=headers).json()
+    resp = requests.post(url, data=data, headers=headers, proxies=get_proxy_config()).json()
     # print("请求客户端登录成功：%s" % json.dumps(resp, ensure_ascii=False, indent=2))  #
     _login_token, _userid, _app_token = None, None, None
     try:
@@ -146,7 +184,7 @@ def grant_login_tokens(access_token, device_id, is_phone=False) -> (str | None, 
 def grant_app_token(login_token: str) -> (str | None, str | None):
     url = f"https://account-cn.huami.com/v1/client/app_tokens?app_name=com.xiaomi.hm.health&dn=api-user.huami.com%2Capi-mifit.huami.com%2Capp-analytics.huami.com&login_token={login_token}"
     headers = {'User-Agent': 'MiFit/5.3.0 (iPhone; iOS 14.7.1; Scale/3.00)'}
-    resp = requests.get(url, headers=headers)
+    resp = requests.get(url, headers=headers, proxies=get_proxy_config())
     if resp.status_code != 200:
         return None, "请求异常：%d" % resp.status_code
     resp = resp.json()
@@ -195,7 +233,7 @@ def check_app_token(app_token) -> (bool, str | None):
         "lang": "zh_CN",
         "clientid": "428135909242707968"
     }
-    response = requests.get(url, params=params, headers=headers)
+    response = requests.get(url, params=params, headers=headers, proxies=get_proxy_config())
     if response.status_code != 200:
         return False, "请求异常：%d" % response.status_code
     response = response.json()
@@ -228,7 +266,7 @@ def renew_login_token(login_token) -> (str | None, str | None):
         "appplatform": "android_phone"
     }
 
-    resp = requests.get(url, params=params, headers=headers)
+    resp = requests.get(url, params=params, headers=headers, proxies=get_proxy_config())
     if resp.status_code != 200:
         return None, "请求异常：%d" % resp.status_code
     resp = resp.json()
@@ -260,7 +298,7 @@ def post_fake_brand_data(step, app_token, userid):
 
     data = f'userid={userid}&last_sync_data_time=1597306380&device_type=0&last_deviceid=DA932FFFFE8816E7&data_json={data_json}'
 
-    response = requests.post(url, data=data, headers=head)
+    response = requests.post(url, data=data, headers=head, proxies=get_proxy_config())
     if response.status_code != 200:
         return False, "请求修改步数异常：%d" % response.status_code
     response = response.json()

@@ -105,6 +105,7 @@ class ScheduledTask(db.Model):
     max_increment = db.Column(db.Integer, default=1000)  # 最大增长步数
     last_steps = db.Column(db.Integer)  # 上次执行的步数
     account_ids = db.Column(db.Text)  # JSON格式，存储选中的账号ID列表
+    account_interval = db.Column(db.Integer, default=10)  # 多账号间隔时间（秒）
     is_active = db.Column(db.Boolean, default=True)
     last_run = db.Column(db.DateTime(timezone=True))
     next_run = db.Column(db.DateTime(timezone=True))
@@ -125,6 +126,7 @@ class ScheduledTask(db.Model):
             'max_increment': self.max_increment,
             'last_steps': self.last_steps,
             'account_ids': json.loads(self.account_ids) if self.account_ids else [],
+            'account_interval': self.account_interval,
             'is_active': self.is_active,
             'last_run': to_beijing(self.last_run),
             'next_run': to_beijing(self.next_run),
@@ -147,6 +149,22 @@ class ExecutionLog(db.Model):
     created_at = db.Column(db.DateTime(timezone=True), default=now_utc)
     
     def to_dict(self):
+        account_info = None
+        if self.mi_account:
+            account_info = {
+                'id': self.mi_account.id,
+                'username': self.mi_account.username,
+                'nickname': self.mi_account.nickname,
+                'is_active': self.mi_account.is_active
+            }
+
+        task_info = None
+        if self.scheduled_task:
+            task_info = {
+                'id': self.scheduled_task.id,
+                'name': self.scheduled_task.name
+            }
+
         return {
             'id': self.id,
             'mi_account_id': self.mi_account_id,
@@ -156,7 +174,9 @@ class ExecutionLog(db.Model):
             'status': self.status,
             'message': self.message,
             'execution_time': self.execution_time,
-            'created_at': to_beijing(self.created_at)
+            'created_at': to_beijing(self.created_at),
+            'account': account_info,
+            'task': task_info
         }
 
 class SystemConfig(db.Model):
@@ -179,3 +199,51 @@ class SystemConfig(db.Model):
             'created_at': to_beijing(self.created_at),
             'updated_at': to_beijing(self.updated_at)
         }
+
+
+class ProxyPool(db.Model):
+    """代理池表 - 存储从zdaye.com获取的代理IP"""
+    __tablename__ = 'proxy_pool'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    ip = db.Column(db.String(15), nullable=False, index=True)
+    port = db.Column(db.Integer, nullable=False)
+    protocol = db.Column(db.String(20), default='http')  # http, https, socks4, socks5
+    status = db.Column(db.String(20), default='unknown')  # unknown, available, unavailable
+    last_check_time = db.Column(db.DateTime(timezone=True))
+    test_count = db.Column(db.Integer, default=0)  # 测试次数
+    success_count = db.Column(db.Integer, default=0)  # 成功次数
+    success_rate = db.Column(db.Float, default=0.0)  # 成功率
+    response_time = db.Column(db.Integer)  # 响应时间（毫秒）
+    created_at = db.Column(db.DateTime(timezone=True), default=now_utc, index=True)
+    updated_at = db.Column(db.DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    
+    # 添加唯一约束
+    __table_args__ = (
+        db.UniqueConstraint('ip', 'port', name='uq_ip_port'),
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'ip': self.ip,
+            'port': self.port,
+            'protocol': self.protocol,
+            'status': self.status,
+            'last_check_time': to_beijing(self.last_check_time),
+            'test_count': self.test_count,
+            'success_count': self.success_count,
+            'success_rate': self.success_rate,
+            'response_time': self.response_time,
+            'created_at': to_beijing(self.created_at),
+            'updated_at': to_beijing(self.updated_at)
+        }
+    
+    @property
+    def proxy_url(self):
+        """返回代理URL格式"""
+        return f"http://{self.ip}:{self.port}"
+    
+    def is_available(self):
+        """判断代理是否可用"""
+        return self.status == 'available'

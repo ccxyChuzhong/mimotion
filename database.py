@@ -8,6 +8,7 @@ from flask import Flask
 from models import db, User, MiAccount, ScheduledTask, ExecutionLog, SystemConfig, now_utc
 from werkzeug.security import generate_password_hash
 import json
+import sqlite3
 
 def create_app():
     """创建Flask应用并初始化数据库"""
@@ -26,6 +27,9 @@ def create_app():
         # 创建所有表
         db.create_all()
         
+        # 执行数据库迁移
+        migrate_database_if_needed()
+        
         # 初始化系统配置
         init_system_config()
         
@@ -33,6 +37,47 @@ def create_app():
         create_default_admin()
     
     return app
+
+def migrate_database_if_needed():
+    """检查并执行必要的数据库迁移"""
+    try:
+        basedir = os.path.abspath(os.path.dirname(__file__))
+        db_path = os.path.join(basedir, "mimotion.db")
+        
+        if not os.path.exists(db_path):
+            return  # 新数据库，不需要迁移
+        
+        # 连接到SQLite数据库
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        
+        # 检查 scheduled_tasks 表是否存在
+        cursor.execute("""
+            SELECT name FROM sqlite_master 
+            WHERE type='table' AND name='scheduled_tasks'
+        """)
+        
+        if cursor.fetchone():
+            # 表存在，检查是否需要添加 account_interval 列
+            cursor.execute("PRAGMA table_info(scheduled_tasks)")
+            columns = {col[1] for col in cursor.fetchall()}
+            
+            if 'account_interval' not in columns:
+                print("[数据库迁移] 添加 account_interval 列到 scheduled_tasks 表...")
+                cursor.execute("""
+                    ALTER TABLE scheduled_tasks 
+                    ADD COLUMN account_interval INTEGER DEFAULT 10
+                """)
+                conn.commit()
+                print("[数据库迁移] ✓ account_interval 列已添加")
+        
+        conn.close()
+    
+    except Exception as e:
+        print(f"[数据库迁移] 警告: {e}")
+        # 不中断程序执行
+
+
 
 def init_system_config():
     """初始化系统配置"""

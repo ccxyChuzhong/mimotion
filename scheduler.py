@@ -5,6 +5,7 @@
 import schedule
 import time
 import threading
+import logging
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from models import db, ScheduledTask, ExecutionLog, MiAccount, User, now_utc
@@ -12,6 +13,9 @@ from main import MiMotionRunner
 import traceback
 import json
 import random
+
+# 配置日志
+logger = logging.getLogger(__name__)
 
 # 时区
 UTC = timezone.utc
@@ -42,7 +46,7 @@ class TaskScheduler:
             with self.app.app_context():
                 self._load_and_schedule_tasks()
             print("定时任务调度器已启动")
-
+    
     def stop(self):
         """停止调度器"""
         self.running = False
@@ -143,25 +147,50 @@ class TaskScheduler:
 
         # 简化的cron解析（支持常见格式）
         try:
-            # 每30分钟执行
-            if minute == '*/30' and hour == '*' and day == '*' and month == '*' and weekday == '*':
-                schedule.every(30).minutes.do(self._execute_task, task.id)
-                print(f"任务 '{task.name}' 已调度：每30分钟执行")
+            # 每X分钟执行（支持*/间隔且能整除60的情况）
+            if minute.startswith('*/') and hour == '*' and day == '*' and month == '*' and weekday == '*':
+                try:
+                    minute_interval = int(minute[2:])
+                    if minute_interval <= 0:
+                        raise ValueError('minute interval must be positive')
 
-            # 每1小时执行
-            elif minute == '0' and hour == '*/1' and day == '*' and month == '*' and weekday == '*':
-                schedule.every().hour.do(self._execute_task, task.id)
-                print(f"任务 '{task.name}' 已调度：每1小时执行")
+                    if 60 % minute_interval == 0:
+                        offsets = list(range(0, 60, minute_interval))
+                        for offset in offsets:
+                            schedule.every().hour.at(f":{offset:02d}").do(self._execute_task, task.id)
+                        minute_marks = ', '.join(f"{o:02d}" for o in offsets)
+                        print(f"任务 '{task.name}' 已调度：每{minute_interval}分钟执行（分钟点: {minute_marks}）")
+                    else:
+                        schedule.every(minute_interval).minutes.do(self._execute_task, task.id)
+                        print(f"任务 '{task.name}' 已调度：每{minute_interval}分钟执行（相对当前时间）")
+                except ValueError:
+                    schedule.every().hour.do(self._execute_task, task.id)
+                    print(f"任务 '{task.name}' 调度时解析分钟间隔失败，退化为每小时执行")
 
-            # 每2小时执行
-            elif minute == '0' and hour == '*/2' and day == '*' and month == '*' and weekday == '*':
-                schedule.every(2).hours.do(self._execute_task, task.id)
-                print(f"任务 '{task.name}' 已调度：每2小时执行")
+            # 每X小时执行（支持*/间隔，精准对齐到指定分钟）
+            elif minute.isdigit() and hour.startswith('*/') and day == '*' and month == '*' and weekday == '*':
+                try:
+                    hour_interval = int(hour[2:])
+                    if hour_interval <= 0:
+                        raise ValueError('hour interval must be positive')
 
-            # 每6小时执行
-            elif minute == '0' and hour == '*/6' and day == '*' and month == '*' and weekday == '*':
-                schedule.every(6).hours.do(self._execute_task, task.id)
-                print(f"任务 '{task.name}' 已调度：每6小时执行")
+                    minute_point = int(minute)
+                    at_time = f":{minute_point:02d}"
+                    if hour_interval == 1:
+                        schedule.every().hour.at(at_time).do(self._execute_task, task.id)
+                    else:
+                        schedule.every(hour_interval).hours.at(at_time).do(self._execute_task, task.id)
+                    print(f"任务 '{task.name}' 已调度：每{hour_interval}小时执行（整点 {at_time}）")
+                except ValueError:
+                    schedule.every().hour.do(self._execute_task, task.id)
+                    print(f"任务 '{task.name}' 调度时解析小时间隔失败，退化为每小时执行")
+
+            # 每小时固定分钟执行（如 0 * * * *）
+            elif minute.isdigit() and hour == '*' and day == '*' and month == '*' and weekday == '*':
+                minute_point = int(minute)
+                at_time = f":{minute_point:02d}"
+                schedule.every().hour.at(at_time).do(self._execute_task, task.id)
+                print(f"任务 '{task.name}' 已调度：每小时执行（整点 {at_time}）")
 
             # 每小时执行
             elif minute == '*' and hour == '*' and day == '*' and month == '*' and weekday == '*':
@@ -255,9 +284,45 @@ class TaskScheduler:
                 # 执行刷步数
                 success_count = 0
                 total_count = len(accounts)
+                
+                # 多账号间隔时间（秒），可以通过任务配置调整
+                account_interval = getattr(task, 'account_interval', 10) or 10
+                
+                print(f"将执行 {total_count} 个账号，账号间隔: {account_interval} 秒")
 
-                for account in accounts:
+                for idx, account in enumerate(accounts):
                     try:
+                        print(f"\n[账号执行] {idx + 1}/{total_count} - {account.username}")
+                        
+                        # 每次执行前从数据库获取可用的代理
+                        try:
+                            from util import zepp_helper
+                            from util.proxy_checker import ProxyChecker
+                            from util.proxy_pool_manager import get_proxy_manager
+
+                            manager = get_proxy_manager()
+                            proxy_url = manager.get_active_proxy()
+
+                            if proxy_url:
+                                proxy_config = {
+                                    'http': proxy_url,
+                                    'https': proxy_url
+                                }
+
+                                if ProxyChecker.check_proxy(proxy_config):
+                                    zepp_helper.set_proxy(proxy_url)
+                                    print(f"[任务代理] ✓ 使用代理: {proxy_url}")
+                                else:
+                                    print(f"[任务代理] ✗ 代理不可用，回退直连: {proxy_url}")
+                                    zepp_helper.set_proxy(None)
+                            else:
+                                # 未配置代理，保持直连模式
+                                zepp_helper.set_proxy(None)
+                                print("[任务代理] ⚪ 未配置代理，使用直连")
+                        except Exception as proxy_err:
+                            logger.error(f"[任务代理] ✗ 代理处理异常: {proxy_err}")
+                            zepp_helper.set_proxy(None)
+                        
                         # 设置全局变量
                         import main
                         main.user_tokens = {}
@@ -270,11 +335,19 @@ class TaskScheduler:
                         if success:
                             success_count += 1
                             self._log_execution(task, account, 'success', result_msg, actual_steps)
+                            print(f"[账号结果] ✓ {account.username} 执行成功")
                         else:
                             self._log_execution(task, account, 'failed', result_msg)
+                            print(f"[账号结果] ✗ {account.username} 执行失败: {result_msg}")
 
                     except Exception as e:
                         self._log_execution(task, account, 'failed', f'执行异常: {str(e)}')
+                        print(f"[账号结果] ✗ {account.username} 执行异常: {str(e)}")
+                    
+                    # 多账号间隔，避免频繁请求触发小米 API 限流
+                    if idx < len(accounts) - 1:
+                        print(f"[间隔等待] 等待 {account_interval} 秒后执行下一个账号...")
+                        time.sleep(account_interval)
 
                 # 更新任务状态
                 task.last_run = now_utc()

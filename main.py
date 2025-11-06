@@ -140,7 +140,7 @@ class MiMotionRunner:
             if self.device_id is None:
                 self.device_id = str(uuid.uuid4())
                 user_token_info["device_id"] = self.device_id
-            ok,msg = zeppHelper.check_app_token(app_token)
+            ok, msg = zeppHelper.check_app_token(app_token)
             if ok:
                 self.log_str += "使用加密保存的app_token\n"
                 return app_token
@@ -152,7 +152,11 @@ class MiMotionRunner:
                     self.log_str += f"login_token 失效 重新获取 last grant time: {user_token_info.get('login_token_time')}\n"
                     login_token, app_token, user_id, msg = zeppHelper.grant_login_tokens(access_token, self.device_id, self.is_phone)
                     if login_token is None:
+                        # access_token 已失效，清除该账号的缓存，重新从头开始登陆
                         self.log_str += f"access_token 已失效：{msg} last grant time:{user_token_info.get('access_token_time')}\n"
+                        self.log_str += "清除过期token缓存，重新使用账号密码登陆...\n"
+                        del user_tokens[self.user]
+                        return self.login()  # 递归调用，从头开始登陆
                     else:
                         user_token_info["login_token"] = login_token
                         user_token_info["app_token"] = app_token
@@ -167,15 +171,17 @@ class MiMotionRunner:
                     user_token_info["app_token_time"] = get_time()
                     return app_token
 
-        # access_token 失效 或者没有保存加密数据
+        # access_token 失效 或者没有保存加密数据，从账号密码重新登陆
+        self.log_str += "从账号密码重新获取access_token...\n"
         access_token, msg = zeppHelper.login_access_token(self.user, self.password)
         if access_token is None:
-            self.log_str += "登录获取accessToken失败：%s" % msg
+            self.log_str += "登录获取accessToken失败：%s\n" % msg
             return None
+        
         # print(f"device_id:{self.device_id} isPhone: {self.is_phone}")
         login_token, app_token, user_id, msg = zeppHelper.grant_login_tokens(access_token, self.device_id, self.is_phone)
         if login_token is None:
-            self.log_str += f"登录提取的 access_token 无效：{msg}"
+            self.log_str += f"登录提取的 access_token 无效：{msg}\n"
             return None
 
         user_token_info = dict()
@@ -188,19 +194,40 @@ class MiMotionRunner:
         user_token_info["login_token_time"] = get_time()
         user_token_info["app_token_time"] = get_time()
         if self.device_id is None:
-            self.device_id = uuid.uuid4()
+            self.device_id = str(uuid.uuid4())
         user_token_info["device_id"] = self.device_id
         user_tokens[self.user] = user_token_info
+        self.user_id = user_id
+        self.log_str += "新登陆成功，已保存token\n"
         return app_token
 
 
     # 主函数
-    def login_and_post_step(self, min_step, max_step):
+    def login_and_post_step(self, min_step, max_step, retry_count=0, max_retries=2):
         if self.invalid:
             return "账号或密码配置有误", False
+        
         app_token = self.login()
         if app_token is None:
-            return "登陆失败！", False
+            # token 可能过期，清除缓存并尝试重新登陆
+            self.log_str += "首次登陆失败，尝试清除token缓存并重新登陆...\n"
+            if self.user in user_tokens:
+                del user_tokens[self.user]
+            
+            app_token = self.login()
+            if app_token is None:
+                # 如果是 429（限流）错误，进行延时重试
+                if "429" in self.log_str and retry_count < max_retries:
+                    retry_count += 1
+                    wait_time = 10 * retry_count  # 第1次等10秒，第2次等20秒
+                    self.log_str += f"检测到API限流(429)，等待 {wait_time} 秒后重试(第{retry_count}次)...\n"
+                    print(f"API限流检测，等待 {wait_time} 秒...")
+                    time.sleep(wait_time)
+                    return self.login_and_post_step(min_step, max_step, retry_count, max_retries)
+                
+                return "登陆失败！token无法获取，请检查账号密码是否正确", False
+            
+            self.log_str += "重新登陆成功\n"
 
         step = str(random.randint(min_step, max_step))
         self.log_str += f"已设置为随机步数范围({min_step}~{max_step}) 随机值:{step}\n"

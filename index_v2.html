@@ -19,7 +19,7 @@
         }
 
         .container {
-            max-width: 1400px;
+            max-width: 1800px;
             margin: 0 auto;
             padding: 20px;
         }
@@ -112,8 +112,49 @@
         .main-content {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 24px;
+            gap: 28px;
             margin-bottom: 24px;
+        }
+
+        .left-panel,
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        #accountsList {
+            overflow-x: auto;
+        }
+
+        #accountsList .table {
+            min-width: 680px;
+        }
+
+        #logsList {
+            overflow-y: auto;
+            max-height: 400px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0;
+        }
+
+        #logsList .table {
+            min-width: 900px;
+            margin: 0;
+        }
+
+        #logsList .table thead {
+            position: sticky;
+            top: 0;
+            background: #f8fafc;
+            z-index: 1;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
         }
 
         .card {
@@ -275,6 +316,243 @@
             background: #9ca3af;
             cursor: not-allowed;
             transform: none;
+        }
+
+        .proxy-list-container {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            background: #f8fafc;
+        }
+
+        .proxy-list-empty {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .proxy-buttons-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .proxy-button-flex {
+            flex: 1;
+        }
+
+        .proxy-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .proxy-list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 13px;
+        }
+
+        .proxy-list-item-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #334155;
+            font-weight: 500;
+        }
+
+        .proxy-list-item-active .proxy-list-item-info {
+            color: #16a34a;
+            font-weight: 600;
+        }
+
+        .proxy-list-item-status {
+            color: #16a34a;
+            font-size: 12px;
+        }
+
+        .proxy-list-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-compact {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .auth-form-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .w-full {
+            width: 100%;
+        }
+
+        .ml-auto {
+            margin-left: auto;
+        }
+
+        .flex-column-gap-16 {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .proxy-status-box {
+            padding: 12px;
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #166534;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .form-help-text {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .spacer-12 {
+            height: 12px;
+        }
+
+        .task-accounts-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .text-muted {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .modal-content.proxy-modal-content {
+            max-width: 480px;
+        }
+
+        .modal-content.modal-wide {
+            max-width: 700px;
+        }
+
+        .proxy-modal-status {
+            font-size: 13px;
+            min-height: 18px;
+        }
+
+        .proxy-modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .mb-16 {
+            margin-bottom: 16px;
+        }
+
+        .mb-8 {
+            margin-bottom: 8px;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-tight {
+            padding: 4px 0;
+        }
+
+        .checkbox-large {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .font-semibold {
+            font-weight: 600;
+        }
+
+        .text-sm {
+            font-size: 14px;
+        }
+
+        .text-xs {
+            font-size: 12px;
+        }
+
+        .btn-gap {
+            margin-right: 8px;
+        }
+
+        .table-col-40 {
+            width: 40px;
+        }
+
+        .table-col-80 {
+            width: 80px;
+        }
+
+        .table-col-120 {
+            width: 120px;
+        }
+
+        .table-col-140 {
+            width: 140px;
+        }
+
+        .table-col-150 {
+            width: 150px;
+        }
+
+        .table-col-min-200 {
+            min-width: 200px;
+        }
+
+        .nowrap {
+            white-space: nowrap;
+        }
+
+        .ellipsis {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .max-w-120 {
+            max-width: 120px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .log-account-name {
+            font-weight: 600;
+        }
+
+        .log-account-sub {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .word-break {
+            word-break: break-word;
         }
 
         .step-slider-container {
@@ -629,7 +907,7 @@
                 <p>智能步数管理，支持多账号批量操作和定时任务</p>
             </div>
             
-            <div style="max-width: 400px; margin: 0 auto;">
+            <div class="auth-form-container">
                 <div class="tabs">
                     <div class="tab active" onclick="switchTab('login')">登录</div>
                     <div class="tab" onclick="switchTab('register')">注册</div>
@@ -645,7 +923,7 @@
                             <label class="form-label">密码</label>
                             <input type="password" class="form-input" id="loginPassword" placeholder="请输入密码" required>
                         </div>
-                        <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        <button type="submit" class="btn btn-primary w-full">
                             登录
                         </button>
                     </form>
@@ -665,7 +943,7 @@
                             <label class="form-label">密码</label>
                             <input type="password" class="form-input" id="registerPassword" placeholder="请输入密码" required>
                         </div>
-                        <button type="submit" class="btn btn-success" style="width: 100%;">
+                        <button type="submit" class="btn btn-success w-full">
                             注册
                         </button>
                     </form>
@@ -718,7 +996,7 @@
                                 <span>99880 步</span>
                             </div>
                         </div>
-                        <button class="btn btn-primary" onclick="executeSteps()" style="width: 100%;">
+                        <button class="btn btn-primary w-full" onclick="executeSteps()">
                             🚀 立即执行
                         </button>
                     </div>
@@ -728,7 +1006,7 @@
                         <div class="card-title">
                             <div class="card-icon">👥</div>
                             账号管理
-                            <button class="btn btn-success" onclick="showAddAccountModal()" style="margin-left: auto;">
+                            <button class="btn btn-success ml-auto" onclick="showAddAccountModal()">
                                 ➕ 添加账号
                             </button>
                         </div>
@@ -745,7 +1023,7 @@
                         <div class="card-title">
                             <div class="card-icon">⏰</div>
                             定时任务
-                            <button class="btn btn-success" onclick="showAddTaskModal()" style="margin-left: auto;">
+                            <button class="btn btn-success ml-auto" onclick="showAddTaskModal()">
                                 ➕ 添加任务
                             </button>
                         </div>
@@ -762,6 +1040,39 @@
                         </div>
                         <div id="logsList">
                             <!-- 日志列表将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+
+                    <!-- 代理管理 -->
+                    <div class="card">
+                        <div class="card-title">
+                            <div class="card-icon">🌐</div>
+                            代理管理
+                        </div>
+                        <div class="flex-column-gap-16">
+                            <div>
+                                <label class="form-label">当前代理状态</label>
+                                <div id="proxyStatus" class="proxy-status-box">
+                                    <span id="proxyStatusText">🔄 加载中...</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="form-label">备选代理列表</label>
+                                <div id="proxyListContainer" class="proxy-list-container">
+                                    <div id="proxyListEmpty" class="proxy-list-empty">暂无备选代理</div>
+                                    <ul id="proxyList" class="proxy-list hidden"></ul>
+                                </div>
+                            </div>
+
+                            <div class="proxy-buttons-row">
+                                <button class="btn btn-primary proxy-button-flex" onclick="refreshProxyNow(this)">
+                                    🔄 刷新状态
+                                </button>
+                                <button class="btn btn-secondary proxy-button-flex" onclick="openProxyModal()">
+                                    ➕ 管理代理
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -792,7 +1103,7 @@
                     <label class="form-label">昵称（可选）</label>
                     <input type="text" class="form-input" id="accountNickname" placeholder="请输入昵称">
                 </div>
-                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <div class="form-actions">
                     <button type="submit" class="btn btn-primary">添加账号</button>
                     <button type="button" class="btn btn-secondary" onclick="closeModal('addAccountModal')">取消</button>
                 </div>
@@ -828,7 +1139,7 @@
                         <option value="false">禁用</option>
                     </select>
                 </div>
-                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <div class="form-actions">
                     <button type="submit" class="btn btn-primary">保存修改</button>
                     <button type="button" class="btn btn-secondary" onclick="closeModal('editAccountModal')">取消</button>
                 </div>
@@ -870,10 +1181,10 @@
                         <option value="custom">自定义表达式...</option>
                     </select>
                 </div>
-                <div class="form-group" id="customCronGroup" style="display: none;">
+                <div class="form-group hidden" id="customCronGroup">
                     <label class="form-label">自定义Cron表达式</label>
                     <input type="text" class="form-input" id="customCron" placeholder="例如: 33 11 * * * (每天11点33分)">
-                    <div style="margin-top: 8px; font-size: 12px; color: #64748b; line-height: 1.6;">
+                    <div class="form-help-text">
                         <strong>支持格式：</strong><br/>
                         <strong>1. 标准格式（5字段）：</strong>分 时 日 月 星期<br/>
                         <strong>2. Quartz格式（6字段）：</strong>秒 分 时 日 月 星期<br/>
@@ -896,23 +1207,23 @@
                     <label class="form-label">固定步数</label>
                     <input type="number" class="form-input" id="taskSteps" min="1" max="99880" value="20000" required>
                 </div>
-                <div class="form-group" id="randomStepsGroup" style="display: none;">
+                <div class="form-group hidden" id="randomStepsGroup">
                     <label class="form-label">基础步数（第一次执行）</label>
                     <input type="number" class="form-input" id="taskBaseSteps" min="1" max="99880" value="20000">
-                    <div style="height: 12px;"></div>
+                    <div class="spacer-12"></div>
                     <label class="form-label">最小增长步数</label>
                     <input type="number" class="form-input" id="taskMinIncrement" min="1" max="99880" value="500">
-                    <div style="height: 12px;"></div>
+                    <div class="spacer-12"></div>
                     <label class="form-label">最大增长步数</label>
                     <input type="number" class="form-input" id="taskMaxIncrement" min="1" max="99880" value="1000">
                 </div>
                 <div class="form-group">
                     <label class="form-label">执行账号（可选，不选则执行所有活跃账号）</label>
-                    <div id="taskAccountsList" style="max-height: 200px; overflow-y: auto; border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px;">
-                        <div style="color: #64748b; font-size: 14px;">请先添加小米运动账号</div>
+                    <div id="taskAccountsList" class="task-accounts-list">
+                        <div class="text-muted">请先添加小米运动账号</div>
                     </div>
                 </div>
-                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <div class="form-actions">
                     <button type="submit" class="btn btn-primary">添加任务</button>
                     <button type="button" class="btn btn-secondary" onclick="closeModal('addTaskModal')">取消</button>
                 </div>
@@ -922,7 +1233,7 @@
 
     <!-- 修改任务模态框 -->
     <div id="editTaskModal" class="modal">
-        <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-content modal-wide">
             <div class="modal-header">
                 <h3 class="modal-title">修改定时任务</h3>
                 <span class="close" onclick="closeModal('editTaskModal')">&times;</span>
@@ -955,10 +1266,10 @@
                         <option value="custom">自定义表达式...</option>
                     </select>
                 </div>
-                <div class="form-group" id="editCustomCronGroup" style="display: none;">
+                <div class="form-group hidden" id="editCustomCronGroup">
                     <label class="form-label">自定义Cron表达式</label>
                     <input type="text" class="form-input" id="editCustomCron" placeholder="例如: 33 11 * * * (每天11点33分)">
-                    <div style="margin-top: 8px; font-size: 12px; color: #64748b; line-height: 1.6;">
+                    <div class="form-help-text">
                         <strong>支持格式：</strong><br/>
                         <strong>1. 标准格式（5字段）：</strong>分 时 日 月 星期<br/>
                         <strong>2. Quartz格式（6字段）：</strong>秒 分 时 日 月 星期<br/>
@@ -981,20 +1292,20 @@
                     <label class="form-label">固定步数</label>
                     <input type="number" class="form-input" id="editTaskSteps" min="1" max="99880" value="20000" required>
                 </div>
-                <div class="form-group" id="editRandomStepsGroup" style="display: none;">
+                <div class="form-group hidden" id="editRandomStepsGroup">
                     <label class="form-label">基础步数（第一次执行）</label>
                     <input type="number" class="form-input" id="editTaskBaseSteps" min="1" max="99880" value="20000">
-                    <div style="height: 12px;"></div>
+                    <div class="spacer-12"></div>
                     <label class="form-label">最小增长步数</label>
                     <input type="number" class="form-input" id="editTaskMinIncrement" min="1" max="99880" value="500">
-                    <div style="height: 12px;"></div>
+                    <div class="spacer-12"></div>
                     <label class="form-label">最大增长步数</label>
                     <input type="number" class="form-input" id="editTaskMaxIncrement" min="1" max="99880" value="1000">
                 </div>
                 <div class="form-group">
                     <label class="form-label">执行账号（可选，不选则执行所有活跃账号）</label>
-                    <div id="editTaskAccountsList" style="max-height: 200px; overflow-y: auto; border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px;">
-                        <div style="color: #64748b; font-size: 14px;">请先添加小米运动账号</div>
+                    <div id="editTaskAccountsList" class="task-accounts-list">
+                        <div class="text-muted">请先添加小米运动账号</div>
                     </div>
                 </div>
                 <div class="form-group">
@@ -1004,7 +1315,7 @@
                         <option value="false">禁用</option>
                     </select>
                 </div>
-                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <div class="form-actions">
                     <button type="submit" class="btn btn-primary">保存修改</button>
                     <button type="button" class="btn btn-secondary" onclick="closeModal('editTaskModal')">取消</button>
                 </div>
@@ -1103,23 +1414,23 @@
             const accountsList = document.getElementById('editTaskAccountsList');
 
             if (accounts.length === 0) {
-                accountsList.innerHTML = '<div style="color: #64748b; font-size: 14px;">请先添加小米运动账号</div>';
+                accountsList.innerHTML = '<div class="text-muted">请先添加小米运动账号</div>';
                 return;
             }
 
             accountsList.innerHTML = `
-                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 8px;">
-                    <input type="checkbox" id="selectAllEditTaskAccounts" onclick="toggleSelectAllEditTaskAccounts()" style="width: 18px; height: 18px; cursor: pointer;">
-                    <span style="font-weight: 600;">全选/取消全选</span>
+                <label class="checkbox-row mb-8">
+                    <input type="checkbox" id="selectAllEditTaskAccounts" onclick="toggleSelectAllEditTaskAccounts()" class="checkbox-large">
+                    <span class="font-semibold">全选/取消全选</span>
                 </label>
                 ${accounts.map(account => {
                     const nickname = account.nickname || account.username;
                     const maskedUsername = maskUsername(account.username);
                     const checked = selectedAccountIds.includes(account.id) ? 'checked' : '';
                     return `
-                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0;">
-                            <input type="checkbox" class="edit-task-account-checkbox" value="${account.id}" ${checked} style="width: 18px; height: 18px; cursor: pointer;">
-                            <span style="font-size: 14px;">${nickname} (${maskedUsername})</span>
+                        <label class="checkbox-row checkbox-tight">
+                            <input type="checkbox" class="edit-task-account-checkbox checkbox-large" value="${account.id}" ${checked}>
+                            <span class="text-sm">${nickname} (${maskedUsername})</span>
                         </label>
                     `;
                 }).join('')}
@@ -1433,16 +1744,16 @@
             }
 
             accountsList.innerHTML = `
-                <div style="margin-bottom: 16px;">
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                        <input type="checkbox" id="selectAllAccounts" onclick="toggleSelectAll()" style="width: 18px; height: 18px; cursor: pointer;">
-                        <span style="font-weight: 600;">全选/取消全选</span>
+                <div class="mb-16">
+                    <label class="checkbox-row mb-8">
+                        <input type="checkbox" id="selectAllAccounts" onclick="toggleSelectAll()" class="checkbox-large">
+                        <span class="font-semibold">全选/取消全选</span>
                     </label>
                 </div>
                 <table class="table">
                     <thead>
                         <tr>
-                            <th style="width: 40px;">选择</th>
+                            <th class="table-col-40">选择</th>
                             <th>昵称</th>
                             <th>账号</th>
                             <th>状态</th>
@@ -1456,7 +1767,7 @@
                             return `
                             <tr>
                                 <td>
-                                    <input type="checkbox" class="account-checkbox" value="${account.id}" ${isChecked ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+                                    <input type="checkbox" class="account-checkbox checkbox-large" value="${account.id}" ${isChecked ? 'checked' : ''}>
                                 </td>
                                 <td>${account.nickname || account.username}</td>
                                 <td>${maskUsername(account.username)}</td>
@@ -1467,7 +1778,7 @@
                                 </td>
                                 <td>${account.last_sync ? formatDateTime(account.last_sync) : '从未同步'}</td>
                                 <td>
-                                    <button class="btn btn-primary" onclick="editAccount(${account.id})" style="margin-right: 8px;">修改</button>
+                                    <button class="btn btn-primary btn-gap" onclick="editAccount(${account.id})">修改</button>
                                     <button class="btn btn-danger" onclick="deleteAccount(${account.id})">删除</button>
                                 </td>
                             </tr>
@@ -1561,7 +1872,7 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <button class="btn btn-primary" onclick="editTask(${task.id})" style="margin-right: 8px;">修改</button>
+                                    <button class="btn btn-primary btn-gap" onclick="editTask(${task.id})">修改</button>
                                     <button class="btn btn-danger" onclick="deleteTask(${task.id})">删除</button>
                                 </td>
                             </tr>
@@ -1601,30 +1912,44 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>时间</th>
-                            <th>类型</th>
-                            <th>步数</th>
-                            <th>状态</th>
-                            <th>消息</th>
+                            <th class="table-col-150">时间</th>
+                            <th class="table-col-140">账号</th>
+                            <th class="table-col-120">任务</th>
+                            <th class="table-col-80">类型</th>
+                            <th class="table-col-80">步数</th>
+                            <th class="table-col-80">状态</th>
+                            <th class="table-col-min-200">消息</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${logs.map(log => `
                             <tr>
-                                <td>${formatDateTime(log.created_at)}</td>
-                                <td>${log.execution_type === 'manual' ? '手动' : '定时'}</td>
-                                <td>${log.steps || '-'}</td>
-                                <td>
+                                <td class="table-col-150 nowrap">${formatDateTime(log.created_at)}</td>
+                                <td class="table-col-140">${renderLogAccount(log)}</td>
+                                <td class="table-col-120 max-w-120 ellipsis" title="${log.task ? log.task.name : '-'}">${log.task ? log.task.name : '-'}</td>
+                                <td class="table-col-80 text-center">${log.execution_type === 'manual' ? '手动' : '定时'}</td>
+                                <td class="table-col-80 text-center">${log.steps || '-'}</td>
+                                <td class="table-col-80">
                                     <span class="status-badge status-${log.status}">
                                         ${log.status === 'success' ? '成功' : log.status === 'failed' ? '失败' : '运行中'}
                                     </span>
                                 </td>
-                                <td>${log.message}</td>
+                                <td class="table-col-min-200 word-break">${log.message}</td>
                             </tr>
                         `).join('')}
                     </tbody>
                 </table>
             `;
+        }
+
+        function renderLogAccount(log) {
+            if (!log.account) {
+                return '-';
+            }
+            const name = log.account.nickname || log.account.username || '-';
+            const masked = log.account.username ? maskUsername(log.account.username) : '';
+            const maskedLine = masked ? `<div class="log-account-sub">${masked}</div>` : '';
+            return `<div class="log-account-name">${name}</div>${maskedLine}`;
         }
 
         // 更新步数显示
@@ -1703,13 +2028,18 @@
                 if (data.success) {
                     showAlert('账号添加成功', 'success');
                     closeModal('addAccountModal');
+                    document.getElementById('addAccountForm').reset();
                     loadAccounts();
                     loadStats();
                 } else {
-                    showAlert(data.message, 'error');
+                    // 如果错误信息太长，进行截断显示
+                    const errorMsg = data.message || '添加失败，请稍后重试';
+                    showAlert(errorMsg, 'error');
+                    console.error('添加账号错误:', data);
                 }
             } catch (error) {
                 showAlert('添加账号异常: ' + error.message, 'error');
+                console.error('添加账号异常:', error);
             }
         }
 
@@ -1724,22 +2054,22 @@
             const accountsList = document.getElementById('taskAccountsList');
 
             if (accounts.length === 0) {
-                accountsList.innerHTML = '<div style="color: #64748b; font-size: 14px;">请先添加小米运动账号</div>';
+                accountsList.innerHTML = '<div class="text-muted">请先添加小米运动账号</div>';
                 return;
             }
 
             accountsList.innerHTML = `
-                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 8px;">
-                    <input type="checkbox" id="selectAllTaskAccounts" onclick="toggleSelectAllTaskAccounts()" style="width: 18px; height: 18px; cursor: pointer;">
-                    <span style="font-weight: 600;">全选/取消全选</span>
+                <label class="checkbox-row mb-8">
+                    <input type="checkbox" id="selectAllTaskAccounts" onclick="toggleSelectAllTaskAccounts()" class="checkbox-large">
+                    <span class="font-semibold">全选/取消全选</span>
                 </label>
                 ${accounts.map(account => {
                     const nickname = account.nickname || account.username;
                     const maskedUsername = maskUsername(account.username);
                     return `
-                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0;">
-                            <input type="checkbox" class="task-account-checkbox" value="${account.id}" style="width: 18px; height: 18px; cursor: pointer;">
-                            <span style="font-size: 14px;">${nickname} (${maskedUsername})</span>
+                        <label class="checkbox-row checkbox-tight">
+                            <input type="checkbox" class="task-account-checkbox checkbox-large" value="${account.id}">
+                            <span class="text-sm">${nickname} (${maskedUsername})</span>
                         </label>
                     `;
                 }).join('')}
@@ -2065,14 +2395,10 @@
             const incrementType = document.getElementById('taskIncrementType').value;
             const fixedGroup = document.getElementById('fixedStepsGroup');
             const randomGroup = document.getElementById('randomStepsGroup');
+            const isRandom = incrementType === 'random';
 
-            if (incrementType === 'random') {
-                fixedGroup.style.display = 'none';
-                randomGroup.style.display = 'block';
-            } else {
-                fixedGroup.style.display = 'block';
-                randomGroup.style.display = 'none';
-            }
+            fixedGroup.classList.toggle('hidden', isRandom);
+            randomGroup.classList.toggle('hidden', !isRandom);
         }
 
         // 处理cron表达式变化
@@ -2081,12 +2407,11 @@
             const customCronGroup = document.getElementById('customCronGroup');
             const customCronInput = document.getElementById('customCron');
 
-            if (cronSelect.value === 'custom') {
-                customCronGroup.style.display = 'block';
-                customCronInput.required = true;
-            } else {
-                customCronGroup.style.display = 'none';
-                customCronInput.required = false;
+            const isCustom = cronSelect.value === 'custom';
+            customCronGroup.classList.toggle('hidden', !isCustom);
+            customCronInput.required = isCustom;
+
+            if (!isCustom) {
                 customCronInput.value = '';
             }
         }
@@ -2097,12 +2422,11 @@
             const customCronGroup = document.getElementById('editCustomCronGroup');
             const customCronInput = document.getElementById('editCustomCron');
 
-            if (cronSelect.value === 'custom') {
-                customCronGroup.style.display = 'block';
-                customCronInput.required = true;
-            } else {
-                customCronGroup.style.display = 'none';
-                customCronInput.required = false;
+            const isCustom = cronSelect.value === 'custom';
+            customCronGroup.classList.toggle('hidden', !isCustom);
+            customCronInput.required = isCustom;
+
+            if (!isCustom) {
                 customCronInput.value = '';
             }
         }
@@ -2112,14 +2436,10 @@
             const incrementType = document.getElementById('editTaskIncrementType').value;
             const fixedGroup = document.getElementById('editFixedStepsGroup');
             const randomGroup = document.getElementById('editRandomStepsGroup');
+            const isRandom = incrementType === 'random';
 
-            if (incrementType === 'random') {
-                fixedGroup.style.display = 'none';
-                randomGroup.style.display = 'block';
-            } else {
-                fixedGroup.style.display = 'block';
-                randomGroup.style.display = 'none';
-            }
+            fixedGroup.classList.toggle('hidden', isRandom);
+            randomGroup.classList.toggle('hidden', !isRandom);
         }
 
         // 工具函数
@@ -2253,6 +2573,376 @@
                 }
             });
         }
+
+        // ==================== 代理管理函数 ====================
+
+        // 加载并显示代理状态
+        async function updateProxyStatus() {
+            try {
+                const response = await fetch('/api/system/proxy-status', {
+                    headers: { 'X-User-ID': currentUser.id }
+                });
+
+                const data = await response.json();
+                const statusEl = document.getElementById('proxyStatusText');
+
+                if (data.proxy_enabled) {
+                    statusEl.innerHTML = `✅ 正在使用代理<br/>地址: <strong>${data.current_proxy}</strong>`;
+                } else {
+                    statusEl.innerHTML = `⚪ 禁用代理（直连模式）`;
+                }
+
+                renderProxyList(data.backup_proxies || [], data.current_proxy);
+            } catch (error) {
+                console.error('[代理管理] 获取代理状态失败:', error);
+                document.getElementById('proxyStatusText').innerHTML = `❌ 无法获取代理状态`;
+                renderProxyList([], null);
+            }
+        }
+
+
+        function renderProxyList(list, current) {
+            const listEl = document.getElementById('proxyList');
+            const emptyEl = document.getElementById('proxyListEmpty');
+
+            if (!list || list.length === 0) {
+                listEl.innerHTML = '';
+                listEl.classList.add('hidden');
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            listEl.classList.remove('hidden');
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = '';
+            list.forEach(proxy => {
+                const item = document.createElement('li');
+                const isActive = current && proxy === current;
+
+                item.className = `proxy-list-item${isActive ? ' proxy-list-item-active' : ''}`;
+
+                const info = document.createElement('div');
+                info.className = 'proxy-list-item-info';
+
+                const proxyText = document.createElement('span');
+                proxyText.textContent = proxy;
+                info.appendChild(proxyText);
+
+                if (isActive) {
+                    const status = document.createElement('span');
+                    status.className = 'proxy-list-item-status';
+                    status.textContent = '(当前)';
+                    info.appendChild(status);
+                }
+
+                const actions = document.createElement('div');
+                actions.className = 'proxy-list-actions';
+
+                if (!isActive) {
+                    const switchBtn = document.createElement('button');
+                    switchBtn.type = 'button';
+                    switchBtn.className = 'btn btn-secondary btn-compact';
+                    switchBtn.textContent = '启用';
+                    switchBtn.onclick = () => switchProxy(proxy);
+                    actions.appendChild(switchBtn);
+                }
+
+                const testBtn = document.createElement('button');
+                testBtn.type = 'button';
+                testBtn.className = 'btn btn-primary btn-compact';
+                testBtn.textContent = '检测';
+                testBtn.onclick = () => testProxy(proxy);
+                actions.appendChild(testBtn);
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn btn-danger btn-compact';
+                removeBtn.textContent = '删除';
+                removeBtn.onclick = () => removeProxy(proxy);
+                actions.appendChild(removeBtn);
+
+                item.appendChild(info);
+                item.appendChild(actions);
+                listEl.appendChild(item);
+            });
+        }
+
+
+        async function refreshProxyNow(buttonEl) {
+            const btn = buttonEl;
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = '🔄 刷新中...';
+            }
+
+            try {
+                await updateProxyStatus();
+                showAlert('✓ 代理状态已刷新', 'success');
+            } catch (error) {
+                showAlert('✗ 刷新代理异常: ' + error.message, 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '🔄 刷新状态';
+                }
+            }
+        }
+
+
+        function openProxyModal() {
+            document.getElementById('proxyModal').style.display = 'block';
+            document.getElementById('proxyModalInput').value = '';
+            const status = document.getElementById('proxyModalStatus');
+            status.textContent = '';
+            status.style.color = '';
+            const applyBtn = document.getElementById('proxyModalApply');
+            if (applyBtn) {
+                applyBtn.disabled = false;
+                applyBtn.textContent = '✔ 应用';
+            }
+            const disableBtn = document.getElementById('proxyDisableButton');
+            if (disableBtn) {
+                disableBtn.disabled = false;
+                disableBtn.textContent = '✖ 禁用代理（直连）';
+            }
+        }
+
+
+        function closeProxyModal() {
+            document.getElementById('proxyModal').style.display = 'none';
+        }
+
+
+        async function setProxyManually() {
+            const proxyUrl = document.getElementById('proxyModalInput').value.trim();
+            const btn = document.getElementById('proxyModalApply');
+            const status = document.getElementById('proxyModalStatus');
+            btn.disabled = true;
+            btn.textContent = '⏳ 设置中...';
+            status.textContent = '';
+
+            try {
+                const response = await fetch('/api/system/set-proxy', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({
+                        proxy_url: proxyUrl || null
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(proxyUrl ? `✓ 代理已启用: ${data.proxy}` : '✓ 已禁用代理（直连模式）', 'success');
+                    renderProxyList(data.backup_proxies || [], data.proxy || data.current_proxy || null);
+                    updateProxyStatus();
+                    closeProxyModal();
+                } else {
+                    showAlert('✗ 设置代理失败: ' + data.message, 'error');
+                    status.textContent = data.message;
+                    status.style.color = '#dc2626';
+                }
+            } catch (error) {
+                showAlert('✗ 设置代理异常: ' + error.message, 'error');
+                status.textContent = '设置失败: ' + error.message;
+                status.style.color = '#dc2626';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✔ 应用';
+            }
+        }
+
+
+        async function disableProxy() {
+            const btn = document.getElementById('proxyDisableButton');
+            const status = document.getElementById('proxyModalStatus');
+            btn.disabled = true;
+            btn.textContent = '⏳ 禁用中...';
+            status.textContent = '';
+
+            try {
+                const response = await fetch('/api/system/set-proxy', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({ proxy_url: null })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showAlert('✓ 已禁用代理（直连模式）', 'success');
+                    renderProxyList(data.backup_proxies || [], null);
+                    updateProxyStatus();
+                    closeProxyModal();
+                } else {
+                    status.textContent = data.message;
+                    status.style.color = '#dc2626';
+                }
+            } catch (error) {
+                status.textContent = '禁用失败: ' + error.message;
+                status.style.color = '#dc2626';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✖ 禁用代理（直连）';
+            }
+        }
+
+
+        async function addProxyToBackup() {
+            const input = document.getElementById('proxyModalInput').value.trim();
+            const status = document.getElementById('proxyModalStatus');
+
+            if (!input) {
+                status.textContent = '请输入代理地址';
+                status.style.color = '#dc2626';
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/system/proxy-backups', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({ proxy_url: input })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    status.textContent = '已添加到备选列表';
+                    status.style.color = '#16a34a';
+                    document.getElementById('proxyModalInput').value = '';
+                    renderProxyList(data.backup_proxies, data.current_proxy);
+                    updateProxyStatus();
+                } else {
+                    status.textContent = data.message;
+                    status.style.color = '#dc2626';
+                }
+            } catch (error) {
+                status.textContent = '添加失败: ' + error.message;
+                status.style.color = '#dc2626';
+            }
+        }
+
+
+        async function removeProxy(proxyUrl) {
+            if (!confirm(`确定移除代理 ${proxyUrl} 吗?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/system/proxy-backups', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({ proxy_url: proxyUrl })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showAlert('✓ 已移除代理', 'success');
+                    renderProxyList(data.backup_proxies, data.current_proxy);
+                    updateProxyStatus();
+                } else {
+                    showAlert('✗ 移除失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('✗ 移除代理异常: ' + error.message, 'error');
+            }
+        }
+
+
+        async function switchProxy(proxyUrl) {
+            try {
+                const response = await fetch('/api/system/proxy-switch', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({ proxy_url: proxyUrl })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showAlert('✓ 代理已切换', 'success');
+                    renderProxyList(data.backup_proxies, data.current_proxy);
+                    updateProxyStatus();
+                } else {
+                    showAlert('✗ 切换失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('✗ 切换代理异常: ' + error.message, 'error');
+            }
+        }
+
+
+        async function testProxy(proxyUrl) {
+            try {
+                const response = await fetch('/api/system/proxy-test', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-ID': currentUser.id
+                    },
+                    body: JSON.stringify({ proxy_url: proxyUrl })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showAlert(data.available ? '✓ 代理可用' : '✗ 代理不可用', data.available ? 'success' : 'error');
+                } else {
+                    showAlert('✗ 检测失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('✗ 检测代理异常: ' + error.message, 'error');
+            }
+        }
+
+        // 页面加载完成后初始化代理状态
+        const originalLoadUserData = window.loadUserData || function() {};
+        window.loadUserData = async function() {
+            await originalLoadUserData();
+            updateProxyStatus();
+        };
     </script>
+    
+    <!-- 代理管理模态框 -->
+    <div id="proxyModal" class="modal">
+        <div class="modal-content proxy-modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">手动设置代理</h3>
+                <span class="close" onclick="closeProxyModal()">&times;</span>
+            </div>
+            <div class="flex-column-gap-16">
+                <div>
+                    <label class="form-label">代理地址</label>
+                    <input type="text" class="form-input" id="proxyModalInput" placeholder="例如: http://ip:port">
+                </div>
+
+                <div id="proxyModalStatus" class="proxy-modal-status"></div>
+
+                <div class="proxy-modal-buttons">
+                    <button class="btn btn-primary proxy-button-flex" onclick="addProxyToBackup()">
+                        ➕ 加入备选
+                    </button>
+                    <button id="proxyModalApply" class="btn btn-secondary proxy-button-flex" onclick="setProxyManually()">
+                        ✔ 应用
+                    </button>
+                </div>
+                <button id="proxyDisableButton" class="btn btn-danger w-full" onclick="disableProxy()">
+                    ✖ 禁用代理（直连）
+                </button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
