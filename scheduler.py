@@ -364,14 +364,34 @@ class TaskScheduler:
     def _calculate_actual_steps(self, task):
         """计算实际要执行的步数"""
         if task.increment_type == 'random':
-            # 随机增长模式
-            if task.last_steps is None:
-                # 第一次执行，使用基础步数
-                return task.steps
-            else:
-                # 后续执行，在最小和最大增长之间随机选择
-                increment = random.randint(task.min_increment or 500, task.max_increment or 1000)
-                return task.last_steps + increment
+            base_steps = task.steps or 0
+            base_steps = min(max(1, base_steps), 99880)
+            min_increment = task.min_increment or 500
+            max_increment = task.max_increment or 1000
+
+            # 兜底处理异常配置
+            min_increment = max(1, min_increment)
+            max_increment = max(min_increment, max_increment)
+
+            last_run = task.last_run
+            last_steps = task.last_steps
+
+            # 若从未执行过或跨天执行，直接使用基础步数
+            if not last_steps or not last_run:
+                return base_steps
+
+            last_run_date = last_run.astimezone(BEIJING_TZ).date()
+            current_date = now_beijing().date()
+
+            if last_run_date < current_date:
+                return base_steps
+
+            # 同一天内，基于上次步数增加随机增量
+            increment = random.randint(min_increment, max_increment)
+            next_steps = last_steps + increment
+
+            # 限制上限，避免超出设备允许值
+            return min(max(1, next_steps), 99880)
         else:
             # 固定步数模式
             return task.steps
